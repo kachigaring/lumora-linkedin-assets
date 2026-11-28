@@ -34,6 +34,54 @@ Transcribed offline from the screen recording. The tool's accuracy was low, so I
 
 ---
 
+## ⭐ VIRAL CUT – 20-second version (film this one first)
+
+**Why this version should do better:**
+- **A hook in the first second.** Most people decide within about 1 second whether to keep watching.
+- **A fast pace.** The shot changes every 1.5–2 seconds.
+- **ASMR sounds.** The pop, squish and drip sounds make people stop scrolling.
+- **The price comes as a reveal near the end,** so people stay to see it.
+- **The last frame matches the first,** so the video loops and replays count as extra views.
+- **A question that invites comments.** Comments push the video out to more people.
+
+### Pick ONE hook (film 2–3 and test them)
+1. 🔥 **"Medicube is either losing money or they've lost their minds."** *(strongest)*
+2. "Stop scrolling if you've ever paid full price for skincare."
+3. "This box costs less than ONE serum at Boots… and there are 6 things in it."
+4. "I wasn't going to post this until I saw the price."
+
+### Script (about 20 seconds)
+
+| Time | Shot (cut fast!) | Voiceover | Text on screen | Sound |
+|---|---|---|---|---|
+| 0:00–0:01 | **Hands slam the closed box down onto the table**, then a quick zoom on your face (shocked) | *Hook #1* | **medicube is losing money 😭** | Thud |
+| 0:01–0:03 | Rip the box open, then pink packaging bursts into frame | "Look at this." | *(none)* | Tape rip ✨ |
+| 0:03–0:05 | **ASMR close-up:** serum dropper squeeze, drip | "Peptide serum…" | PDRN serum ✔️ | Drip 💧 |
+| 0:05–0:07 | Finger presses into the capsule cream jar so the pearls pop | "…capsule cream…" | Capsule cream ✔️ | Squish |
+| 0:07–0:09 | Flick through the 4 gel masks like a deck of cards | "…FOUR collagen masks…" | 4 masks ✔️ | Flick flick flick |
+| 0:09–0:11 | Balm swipes across the back of your hand, then the cleansing oil pumps | "…multi balm, cleansing oil…" | Balm + oil ✔️ | Pump |
+| 0:11–0:13 | The yellow mask is tossed into the box | "…and they're throwing this one in for FREE." | 🎁 FREE | Pop |
+| 0:13–0:16 | Pause your movement. Close-up on your face: "guess the price" look | "Guess how much." | **Guess the price 👇** | Music drops out (silence) |
+| 0:16–0:18 | Fast cut to a **screen recording of the TikTok Shop listing** showing £59 | "Fifty. Nine. Pounds." | ~~£101.50~~ **£59 😭** | Bass drop / cash register |
+| 0:18–0:20 | Point down at the cart, then the final frame is the **closed box on the table** (the same shot as 0:00, so it loops) | "Flash sale ends in 2 days. Orange cart, go!" | Ends in 2 days ⏳🛒 | Thud |
+
+### Comment bait (pin your own first comment)
+> "Which one would you try first: serum or capsule cream? 👀"
+
+### Caption
+> I genuinely don't know how this is £59 😭🎀 6 medicube PDRN products + a free mask. Flash sale ends in 2 days 🛒 #medicube #kbeauty #blackfriday #tiktokmademebuyit #tiktokshopuk
+
+### Viral checklist ✅
+- [ ] **Trending sound:** use one at low volume under your voice. Pick it from TikTok's Commercial Music Library, because shop videos can only use cleared sounds.
+- [ ] **Captions:** turn on auto-captions, since many people watch on mute.
+- [ ] **Text position:** keep on-screen text in the middle of the screen. The bottom and right side get covered by buttons.
+- [ ] **No pausing:** cut out every breath or gap between lines.
+- [ ] **Posting time:** post between 7pm and 9pm UK time, when people are scrolling and shopping.
+- [ ] **Reply to comments:** answer comments in the first hour. Replying with a video gets even more reach.
+- [ ] **Accurate claims:** keep the prices exactly as the listing shows them. Exaggerated "worth £200" claims can get shop videos limited.
+
+---
+
 ## 2. Your version – script (about 30 seconds)
 
 **Style:** warm, honest and chatty, like you're telling a friend about a good find. No shouting, just genuinely excited.
