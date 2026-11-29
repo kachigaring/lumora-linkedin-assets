@@ -75,6 +75,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 .badges{display:flex;flex-wrap:wrap;gap:5px}
 .badge{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px}
 .b-gem{background:var(--plum);color:var(--plum-ink)}
+.pickwhy{margin:2px 0 0;font-size:13px;color:var(--fg);background:var(--lav-soft);border-radius:10px;padding:6px 10px}
+.addform{display:grid;gap:12px}
+.addform label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.addform input{padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);width:100%}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .b-rise{background:var(--good-soft);color:var(--good)}
 .b-new{background:var(--lav-soft);color:var(--plum)}
 .b-check{background:var(--warn-soft);color:var(--warn)}
@@ -149,7 +154,8 @@ pre.tpl{background:var(--sunk);border-radius:12px;padding:10px;font:12px ui-mono
     </div>
     <div class="actions">
       <button class="btn small" id="srcToggle" hidden></button>
-      <button class="btn primary small" id="openImport">Import data</button>
+      <button class="btn primary small" id="openAdd">+ Add a product</button>
+      <button class="btn small" id="openImport">Import data</button>
     </div>
   </header>
 
@@ -203,6 +209,16 @@ pre.tpl{background:var(--sunk);border-radius:12px;padding:10px;font:12px ui-mono
 
 <dialog id="detail"><div class="dlg" id="detailBody"></div></dialog>
 
+<dialog id="addDlg"><form class="dlg addform" id="addForm">
+  <div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><h2>Add a product</h2><button class="x" type="button" data-close aria-label="Close">✕</button></div>
+  <p class="hint">Spotted something on TikTok Shop? Add it here with its creators and orders, and Gem Finder tells you if it’s a gem.</p>
+  <label>Product name<input name="title" required placeholder="e.g. Pink foldable laptop desk"></label>
+  <label>TikTok Shop link (optional)<input name="url" type="url" placeholder="https://www.tiktok.com/shop/gb/pdp/…"></label>
+  <div class="two"><label>Price £<input name="price" type="number" step="0.01" min="0" inputmode="decimal"></label><label>Commission %<input name="commission" type="number" step="0.5" min="0" inputmode="decimal"></label></div>
+  <div class="two"><label>Creators who tagged it<input name="c" type="number" min="0" inputmode="numeric" required></label><label>Orders (sold)<input name="o" type="number" min="0" inputmode="numeric" required></label></div>
+  <button class="btn primary" style="justify-self:start">Add and check</button>
+</form></dialog>
+
 <dialog id="importDlg"><div class="dlg">
   <div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><h2>Import your research</h2><button class="x" data-close aria-label="Close">✕</button></div>
   <p class="hint">Upload a CSV or JSON export (FastMoss, Kalodata, TikTok Shop affiliate centre, or your own sheet) or paste rows below. Column names are matched automatically.</p>
@@ -232,6 +248,7 @@ const W_LABEL = { organic: 'Orders per creator', lowcomp: 'Fewest creators', dem
 const GEM_DEF = { maxC: 50, minRatio: 20 };
 const TABS = [
   ['all', 'All products', 'Every UK product on the daily lists, best gems first.'],
+  ['picks', 'Top 5 picks', 'My five best bets right now: likely few creators and strong orders. Do the quick creator check to confirm each one.'],
   ['gems', '◆ Gems', 'Products with lots of orders from very few creators.'],
   ['rising', 'Rising now', 'On today’s rising list.'],
   ['check', 'Check creators', 'Not checked yet. Open one, add its creators and orders, and see if it’s a gem.'],
@@ -240,7 +257,7 @@ const TABS = [
 const st = {
   sample: [], mine: store.get('mine', []), src: store.get('src', 'sample'), tab: store.get('tab', 'all'),
   weights: { ...W_DEF, ...store.get('weights2', {}) }, saved: new Set(store.get('saved', [])), shown: 30, scored: [],
-  manual: store.get('manual', {}), gem: { ...GEM_DEF, ...store.get('gem', {}) }
+  manual: store.get('manual', {}), gem: { ...GEM_DEF, ...store.get('gem', {}) }, added: store.get('added', [])
 };
 
 /* ---------- maths ---------- */
@@ -332,10 +349,12 @@ const isRising = r => r.uk ? r.p.uk.listToday === 'rising_now' : ((r.f.growth ??
 const needsCheck = r => !gemNumbers(r);
 function badges(r) {
   const b = [], p = r.p;
+  if (p.pick) b.push(['b-gem', 'Top pick #' + p.pick.rank]);
+  if (p.added) b.push(['b-new', 'Added by you']);
   if (isGem(r)) b.push(['b-gem', '◆ Gem']);
   if (needsCheck(r)) b.push(['b-check', 'Check creators']);
   if (isRising(r)) b.push(['b-rise', 'Rising now']);
-  if (r.uk && r.newDays <= 3) b.push(['b-new', 'New this week']);
+  if (r.uk && !p.added && r.newDays <= 3) b.push(['b-new', 'New this week']);
   if (r.uk && !p.uk.onToday) b.push(['b-drop', 'Dropped off today']);
   return b;
 }
@@ -345,16 +364,16 @@ const nf = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFraction
 const fmt = v => v == null || !Number.isFinite(v) ? '–' : nf.format(v);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ringColor = s => s >= 70 ? 'var(--plum)' : s >= 45 ? 'var(--lav)' : 'var(--line)';
-const todayText = p => p.uk ? (p.uk.onToday ? (p.uk.listToday === 'rising_now' ? 'Rising #' : 'Best seller #') + (31 - p.uk.latestPts) : 'Not listed') : '–';
+const todayText = p => p.added ? 'Added by you' : p.uk ? (p.uk.onToday ? (p.uk.listToday === 'rising_now' ? 'Rising #' : 'Best seller #') + (31 - p.uk.latestPts) : 'Not listed') : '–';
 
 /* ---------- render ---------- */
-const data = () => st.src === 'mine' && st.mine.length ? st.mine : st.sample;
+const data = () => st.src === 'mine' && st.mine.length ? st.mine : [...st.sample, ...st.added];
 function compute() { st.scored = score(data()); render(); }
 function render() {
   $('#gemMaxOut').textContent = st.gem.maxC + ' creators'; $('#gemRatioOut').textContent = st.gem.minRatio + ' orders per creator';
   const q = $('#q').value.trim().toLowerCase(), hideDropped = $('#hideDropped').checked;
   const base = st.scored.filter(r => (!q || (r.p.title + ' ' + (r.p.category || '')).toLowerCase().includes(q)) && !(hideDropped && r.uk && !r.p.uk.onToday));
-  const inTab = { all: () => true, gems: isGem, rising: isRising, check: needsCheck, saved: r => st.saved.has(key(r.p)) };
+  const inTab = { all: () => true, picks: r => !!r.p.pick, gems: isGem, rising: isRising, check: needsCheck, saved: r => st.saved.has(key(r.p)) };
   $('#tabs').innerHTML = TABS.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${st.tab === id}">${label}<span class="count num">${base.filter(inTab[id]).length}</span></button>`).join('');
   $('#tabHelp').textContent = TABS.find(t => t[0] === st.tab)[2];
   let rows = base.filter(inTab[st.tab]);
@@ -363,7 +382,7 @@ function render() {
     today: (a, b) => ((b.p.uk?.onToday ? b.p.uk.latestPts : 0) - (a.p.uk?.onToday ? a.p.uk.latestPts : 0)),
     new: (a, b) => (a.newDays ?? a.f.age ?? 1e9) - (b.newDays ?? b.f.age ?? 1e9),
     commission: (a, b) => (b.p.commission ?? -1) - (a.p.commission ?? -1), price: (a, b) => (a.p.price ?? 1e9) - (b.p.price ?? 1e9) };
-  rows.sort(S[$('#sort').value]);
+  rows.sort(st.tab === 'picks' ? (a, b) => a.p.pick.rank - b.p.pick.rank : S[$('#sort').value]);
   const n = $('#notice');
   if (!data().length) { n.hidden = false; n.innerHTML = '<b>No products yet.</b> Use Import data to add some.'; }
   else if (st.tab === 'gems' && !rows.length) { n.hidden = false; n.innerHTML = '<b>No gems yet.</b> Go to <b>Check creators</b>, open a product and add how many creators have tagged it and how many it has sold. Gems appear here.'; }
@@ -384,7 +403,7 @@ function cardHTML(r) {
     ${p.img ? `<img class="pic" src="${esc(p.img)}" alt="" loading="lazy">` : '<div class="nopic"></div>'}
     <div class="info"><h3>${esc(p.title)}</h3>
       <div class="meta">${p.priceText ? `<b>${esc(p.priceText)}</b>` : ''}${p.commission != null ? `<span>${p.commission}% commission</span>` : ''}${p.uk ? `<span>${todayText(p)}</span>` : ''}</div>
-      <div class="badges">${badges(r).map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div></div>
+      <div class="badges">${badges(r).map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div>${p.pick && st.tab === 'picks' ? `<p class="pickwhy">${esc(p.pick.why)}</p>` : ''}</div>
     <div class="side">
       <div class="stats num">
         <div><small>Creators</small><span>${g ? fmt(g.c) : '?'}</span></div>
@@ -418,9 +437,9 @@ function openDetail(k) {
     </form>` : '';
   $('#detailBody').innerHTML = `<div class="dhead">${p.img ? `<img src="${esc(p.img)}" alt="">` : '<div class="nopic"></div>'}<div><h2>${esc(p.title)}</h2><p class="hint" style="margin-top:4px">${[p.priceText, p.commission != null ? p.commission + '% commission' : '', todayText(p) !== '–' ? todayText(p) : ''].filter(Boolean).map(esc).join(' · ')}</p></div><button class="x" data-close aria-label="Close">✕</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${p.url ? `<a class="btn primary" href="${esc(p.url)}" target="_blank" rel="noopener">Open on TikTok Shop ↗</a>` : ''}<button class="btn" data-star="${esc(k)}">${st.saved.has(k) ? '★ On your shortlist' : '☆ Add to shortlist'}</button></div>
-    ${verdict}${form}
+    ${p.pick ? `<div class="verdict no"><b style="color:var(--plum)">Top pick #${p.pick.rank}.</b> ${esc(p.pick.why)}</div>` : ''}${verdict}${form}${p.added ? `<button class="btn small" data-remove="${esc(k)}" style="justify-self:start">Remove this product</button>` : ''}
     <div class="parts">${['organic', 'lowcomp', 'demand', 'momentum'].filter(x => r.parts[x] != null).map(x => `<div class="part"><span>${W_LABEL[x]}</span><div class="track"><div class="fill" style="width:${(r.parts[x] * 100).toFixed(0)}%"></div></div><span class="num">${Math.round(r.parts[x] * 100)}</span></div>`).join('')}</div>
-    ${chartSVG(p)}${r.uk ? '<p class="hint">Position on the daily lists (higher is better).</p>' : ''}
+    ${p.added ? '' : chartSVG(p)}${r.uk && !p.added ? '<p class="hint">Position on the daily lists (higher is better).</p>' : ''}
     <div class="kv num">${r.uk ? `
       <div><small>Gem score</small><b>${Math.round(r.s)}</b></div><div><small>Days on the lists</small><b>${p.uk.daysOn}</b></div><div><small>First seen</small><b>${esc(p.uk.firstSeen)}</b></div>` : `
       <div><small>Gem score</small><b>${Math.round(r.s)}</b></div><div><small>Videos / lives</small><b>${fmt(p.videos)} / ${fmt(p.lives)}</b></div><div><small>Listed</small><b>${esc(p.launched || '–')}</b></div>`}</div>`;
@@ -498,6 +517,7 @@ $('#srcToggle').onclick = () => { st.src = st.src === 'mine' ? 'sample' : 'mine'
 function toggleStar(k) { st.saved.has(k) ? st.saved.delete(k) : st.saved.add(k); store.set('saved', [...st.saved]); }
 document.addEventListener('click', e => {
   const s = e.target.closest('[data-star]'); if (s) { e.stopPropagation(); toggleStar(s.dataset.star); render(); if ($('#detail').open) openDetail(s.dataset.star); return; }
+  const rm = e.target.closest('[data-remove]'); if (rm) { const k = rm.dataset.remove; st.added = st.added.filter(p => key(p) !== k); store.set('added', st.added); delete st.manual[k]; store.set('manual', st.manual); $('#detail').close(); compute(); return; }
   if (e.target.closest('[data-close]')) { e.target.closest('dialog').close(); return; }
   const c = e.target.closest('.card[data-k]'); if (c) openDetail(c.dataset.k);
 });
@@ -508,6 +528,18 @@ document.addEventListener('submit', e => {
   if (Number.isFinite(c) && Number.isFinite(o) && c >= 0 && o >= 0) st.manual[f.dataset.k] = { creators: c, orders: o, at: new Date().toISOString().slice(0, 10) };
   else delete st.manual[f.dataset.k];
   store.set('manual', st.manual); compute(); openDetail(f.dataset.k);
+});
+$('#openAdd').onclick = () => { $('#addForm').reset(); $('#addDlg').showModal(); };
+$('#addForm').addEventListener('submit', e => {
+  e.preventDefault(); const f = new FormData(e.target), today = new Date().toISOString().slice(0, 10);
+  const title = String(f.get('title') || '').trim(); if (!title) return;
+  const price = parseFloat(f.get('price')), com = parseFloat(f.get('commission'));
+  const p = { id: 'add-' + Date.now(), region: 'GB', added: true, title, url: String(f.get('url') || '').trim(), img: '',
+    price: Number.isFinite(price) ? price : null, priceText: Number.isFinite(price) ? '£' + price.toFixed(2) : '', commission: Number.isFinite(com) ? com : null,
+    asOf: today, hist: [], uk: { daysOn: 1, rising: 0, best: 0, firstSeen: today, lastSeen: today, latestPts: 0, onToday: true, listToday: 'added' } };
+  st.added.push(p); store.set('added', st.added);
+  st.manual[key(p)] = { creators: +f.get('c'), orders: +f.get('o'), at: today }; store.set('manual', st.manual);
+  $('#addDlg').close(); st.src = 'sample'; compute(); openDetail(key(p));
 });
 $('#openImport').onclick = () => { $('#importMsg').textContent = ''; $('#importDlg').showModal(); };
 $('#doImport').onclick = doImport;

@@ -44,6 +44,11 @@ for pid, r in seen.items():
                'latestPts': ds[-1][1][0], 'onToday': ds[-1][0] == latest, 'listToday': ds[-1][1][1] if ds[-1][0] == latest else None},
     })
 
+picks_path = os.path.join(os.path.dirname(os.path.abspath(out)), 'picks.json')
+if os.path.exists(picks_path):
+    pk = {p['id']: {'rank': p['rank'], 'why': p['why']} for p in json.load(open(picks_path))['picks']}
+    for r in rows:
+        if r['id'] in pk: r['pick'] = pk[r['id']]
 base = [x for x in json.load(open(out)) if x.get('region') != 'GB']
 allrows = base + rows
 open(out, 'w').write('[\n' + ',\n'.join(json.dumps(x, separators=(',', ':'), ensure_ascii=False) for x in allrows) + '\n]\n')
