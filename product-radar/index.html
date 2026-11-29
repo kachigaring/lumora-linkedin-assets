@@ -226,7 +226,7 @@ const W_DEF = { demand: 20, momentum: 25, lowcomp: 25, organic: 25, fresh: 5, bo
 const W_LABEL = { demand: 'Demand', momentum: 'Momentum', lowcomp: 'Low competition', organic: 'Organic pull', fresh: 'Freshness', boost: 'Trend boost' };
 const REGION_NAME = { ALL: 'All markets', US: 'United States', GB: 'United Kingdom', SG: 'Singapore', MY: 'Malaysia', PH: 'Philippines', ID: 'Indonesia', TH: 'Thailand', VN: 'Vietnam' };
 const st = {
-  sample: [], mine: store.get('mine', []), src: 'sample', region: store.get('region', 'US'),
+  sample: [], mine: store.get('mine', []), src: 'sample', region: store.get('region2', 'GB'),
   weights: { ...W_DEF, ...store.get('weights', {}) }, saved: new Set(store.get('saved', [])), shown: 40, scored: []
 };
 
@@ -262,7 +262,31 @@ function features(p) {
   return { demand, trend, trendFactor, growth: g, upc: (p.units || 0) / creators, upv: (p.units || 0) / Math.max(1, videos),
     videoShare: videos + lives ? videos / (videos + lives) : .5, age };
 }
+/* UK lists carry rank and list type only (no units or creator counts), so they get their own signals:
+   demand = days on the best-seller list + today's position, momentum = days on the rising list + rank trend,
+   organic = share of days spent on the rising list, freshness = how recently it first appeared. */
+function scoreUK(pool) {
+  const F = pool.map(features);
+  const last = pool.reduce((m, p) => p.uk.lastSeen > m ? p.uk.lastSeen : m, '');
+  const dem = percentiles(pool.map(p => p.uk.best + (p.uk.onToday ? p.uk.latestPts / 10 : 0)));
+  const mom = percentiles(pool.map((p, i) => p.uk.rising + (p.uk.onToday && p.uk.listToday === 'rising_now' ? 2 : 0) + 3 * (F[i].trend || 0)));
+  const org = pool.map(p => p.uk.rising / Math.max(1, p.uk.daysOn));
+  const fr = percentiles(pool.map(p => -daysBetween(p.uk.firstSeen, last)));
+  const w = st.weights, tot = w.demand + w.momentum + w.organic + w.fresh || 1;
+  return pool.map((p, i) => {
+    const f = F[i];
+    const parts = { demand: dem[i], momentum: mom[i], lowcomp: null, organic: org[i], fresh: fr[i] };
+    let base = (w.demand * parts.demand + w.momentum * parts.momentum + w.organic * parts.organic + w.fresh * parts.fresh) / tot;
+    if (!p.uk.onToday) base *= .7;   // dropped off today's list
+    const s = Math.max(0, Math.min(100, 100 * base * (1 + (w.boost / 100) * f.trendFactor)));
+    return { p, f, parts, s, pC: 0, pUpc: 0, uk: true, newDays: daysBetween(p.uk.firstSeen, last) };
+  });
+}
 function score(pool) {
+  const uk = pool.filter(p => p.uk), rest = pool.filter(p => !p.uk);
+  return [...(uk.length ? scoreUK(uk) : []), ...(rest.length ? scoreMain(rest) : [])];
+}
+function scoreMain(pool) {
   const F = pool.map(features);
   const P = k => percentiles(F.map(f => f[k]));
   const pDem = P('demand'), pGrow = P('growth'), pTrend = P('trend'), pUpc = P('upc'), pUpv = P('upv');
@@ -285,6 +309,13 @@ function score(pool) {
 }
 function badges(r) {
   const b = [], p = r.p;
+  if (r.uk) {
+    if (p.uk.listToday === 'rising_now') b.push(['b-rise', 'Rising now']);
+    if (p.uk.best >= 3) b.push(['b-gem', 'Steady best seller']);
+    if (r.newDays <= 3) b.push(['b-new', 'New this week']);
+    if (!p.uk.onToday) b.push(['b-sat', 'Dropped off today']);
+    return b;
+  }
   if ((p.creators || 0) <= 50 && r.pUpc >= .75) b.push(['b-gem', 'Hidden gem']);
   if ((r.f.growth ?? 0) >= 30 || r.f.trendFactor > .35) b.push(['b-rise', 'Rising']);
   if (r.f.age != null && r.f.age <= 60) b.push(['b-new', 'New listing']);
@@ -313,7 +344,7 @@ const data = () => st.src === 'mine' ? st.mine : st.sample;
 function renderRegions() {
   const regs = [...new Set(data().map(p => p.region || 'ALL'))].sort();
   const opts = regs.length > 1 ? ['ALL', ...regs] : regs.length ? regs : ['ALL'];
-  if (!opts.includes(st.region)) st.region = opts.includes('US') ? 'US' : opts[0];
+  if (!opts.includes(st.region)) st.region = opts.includes('GB') ? 'GB' : opts.includes('US') ? 'US' : opts[0];
   $('#regions').innerHTML = opts.map(r => `<button class="chip" aria-pressed="${r === st.region}" data-r="${r}">${esc(REGION_NAME[r] || r)}</button>`).join('');
 }
 function renderWeights() {
@@ -343,9 +374,11 @@ function render() {
     const p = r.p;
     if (q && !(p.title + ' ' + p.category + ' ' + (p.shop || '')).toLowerCase().includes(q)) return false;
     if (cat && (p.topCategory || p.category) !== cat) return false;
-    if (maxC < 1000 && (p.creators || 0) > maxC) return false;
-    if ((p.units || 0) < minU) return false;
-    if (minG > -100 && (r.f.growth ?? -999) < minG) return false;
+    if (!r.uk) {
+      if (maxC < 1000 && (p.creators || 0) > maxC) return false;
+      if ((p.units || 0) < minU) return false;
+      if (minG > -100 && (r.f.growth ?? -999) < minG) return false;
+    }
     if (hideSat && r.pC >= .9) return false;
     if (onlySaved && !st.saved.has(key(p))) return false;
     return true;
@@ -359,10 +392,16 @@ function render() {
   $('#sCount').textContent = rows.length; $('#sGems').textContent = gems;
   $('#sMedC').textContent = cs.length ? fmt(cs[cs.length >> 1]) : '–';
   $('#sTop').textContent = rows.length ? Math.round(Math.max(...rows.map(r => r.s))) : '–';
+  const ukMode = rows.length > 0 && rows.every(r => r.uk);
+  $('#sGems').nextElementSibling.textContent = ukMode ? 'rising today' : 'hidden gems';
+  $('#sMedC').nextElementSibling.textContent = ukMode ? 'new this week' : 'median creators';
+  if (ukMode) { $('#sGems').textContent = rows.filter(r => r.p.uk.listToday === 'rising_now').length; $('#sMedC').textContent = rows.filter(r => r.newDays <= 3).length; }
   const dates = data().map(p => p.asOf).filter(Boolean).sort();
   $('#asOf').textContent = dates.length ? `Data as of ${dates[dates.length - 1]}` : '';
   const n = $('#notice');
-  if (st.src === 'sample') { n.hidden = false; n.innerHTML = '<b>Sample data.</b> These are public FastMoss rankings from 3 Aug – 7 Sep 2026 (no UK market). Import your own export for current products.'; }
+  const ukDates = data().filter(p => p.uk).map(p => p.uk.lastSeen).sort(), ukFirst = data().filter(p => p.uk).map(p => p.uk.firstSeen).sort()[0];
+  if (st.src === 'sample' && st.region === 'GB') { n.hidden = false; n.innerHTML = `<b>UK data.</b> Daily TikTok Shop UK lists from TokMetrics (@tikshop.uk), ${ukFirst} to ${ukDates[ukDates.length - 1]}: 15 rising products and 15 best sellers each day. Products are ranked by how they move on those lists. This source has no creator counts, so check how many creators are on a product (open it on TikTok Shop) before you commit; the creator filters do not apply here.`; }
+  else if (st.src === 'sample') { n.hidden = false; n.innerHTML = '<b>Sample data.</b> UK lists are from TokMetrics (19–28 Nov). Other markets are public FastMoss rankings from 3 Aug – 7 Sep 2026. Import your own export for more products.'; }
   else if (!st.mine.length) { n.hidden = false; n.innerHTML = '<b>No data imported yet.</b> Use “Import data” to add a CSV or JSON export.'; }
   else n.hidden = true;
   // wildcards: ~10% exploration from ranks below the top 20 with few creators
@@ -370,7 +409,7 @@ function render() {
   const k = Math.max(0, Math.min(3, Math.round(rows.length * .1)));
   const wild = pool.filter((_, i) => i % Math.max(1, Math.floor(pool.length / Math.max(1, k))) === 0).slice(0, k);
   $('#wild').hidden = !wild.length;
-  $('#wildList').innerHTML = wild.map(r => `<li><button data-k="${esc(key(r.p))}">${esc(r.p.title.slice(0, 80))}</button> <span class="hint num">· ${fmt(r.p.creators)} creators · ${fmt(r.p.units)}/day</span></li>`).join('');
+  $('#wildList').innerHTML = wild.map(r => `<li><button data-k="${esc(key(r.p))}">${esc(r.p.title.slice(0, 80))}</button> <span class="hint num">· ${r.uk ? `${r.p.uk.daysOn} days listed · first seen ${r.p.uk.firstSeen}` : `${fmt(r.p.creators)} creators · ${fmt(r.p.units)}/day`}</span></li>`).join('');
   const list = $('#list');
   if (!rows.length) { list.innerHTML = '<div class="empty">No products match these filters. Try raising “Max creators” or lowering “Min units / day”.</div>'; $('#more').hidden = true; return; }
   list.innerHTML = rows.slice(0, st.shown).map(r => rowHTML(r)).join('');
@@ -383,26 +422,41 @@ function rowHTML(r) {
   return `<article class="row" data-k="${esc(key(p))}" tabindex="0">
     <div class="score" style="--p:${r.s.toFixed(0)};--c:${scoreColor(r.s)}"><i class="num">${Math.round(r.s)}</i></div>
     <div class="info"><h3 title="${esc(p.title)}">${esc(p.title)}</h3>
-      <div class="meta"><span>${esc(p.category || p.topCategory || '—')}</span><span>${esc(p.priceText || (p.price != null ? p.price : ''))}</span>${st.region === 'ALL' ? `<span>${esc(p.region)}</span>` : ''}${p.commission != null ? `<span>${p.commission}% commission</span>` : ''}</div>
+      <div class="meta">${p.category || p.topCategory ? `<span>${esc(p.category || p.topCategory)}</span>` : ''}<span>${esc(p.priceText || (p.price != null ? p.price : ''))}</span>${st.region === 'ALL' ? `<span>${esc(p.region)}</span>` : ''}${p.commission != null ? `<span>${p.commission}% commission</span>` : ''}</div>
       <div class="badges">${badges(r).map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div></div>
-    <div class="metrics">
+    ${r.uk ? `<div class="metrics">
+      <div><small>Days listed</small><span class="v">${p.uk.daysOn}</span></div>
+      <div><small>Rising days</small><span class="v">${p.uk.rising}</span></div>
+      <div><small>Today</small><span class="v">${p.uk.onToday ? (p.uk.listToday === 'rising_now' ? 'Rising #' : 'Best #') + (31 - p.uk.latestPts) : '–'}</span></div>
+      <div><small>Commission</small><span class="v">${p.commission != null ? p.commission + '%' : '–'}</span></div>
+      ${spark(p.hist)}
+      <button class="star" data-star="${esc(key(p))}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from' : 'Add to'} shortlist">${saved ? '★' : '☆'}</button>
+    </div></article>` : ''}${r.uk ? '' : `<div class="metrics">
       <div><small>Units/day</small><span class="v">${fmt(p.units)}</span></div>
       <div><small>Growth</small><span class="v ${g > 0 ? 'up' : g < 0 ? 'down' : ''}">${pct(g)}</span></div>
       <div><small>Creators</small><span class="v">${fmt(p.creators)}</span></div>
       <div><small>Per creator</small><span class="v">${fmt(r.f.upc)}</span></div>
       ${spark(p.hist)}
       <button class="star" data-star="${esc(key(p))}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from' : 'Add to'} shortlist">${saved ? '★' : '☆'}</button>
-    </div></article>`;
+    </div></article>`}`;
 }
 function openDetail(k) {
   const r = st.scored.find(x => key(x.p) === k); if (!r) return;
   const p = r.p, f = r.f;
   const why = [];
+  if (r.uk) {
+    if (p.uk.listToday === 'rising_now') why.push(`it is #${31 - p.uk.latestPts} on today's rising list`);
+    else if (p.uk.onToday) why.push(`it is #${31 - p.uk.latestPts} on today's best-seller list`);
+    else why.push('it dropped off today\'s lists');
+    why.push(`it has been on the lists for ${p.uk.daysOn} day${p.uk.daysOn === 1 ? '' : 's'} (${p.uk.rising} as rising)`);
+    if (r.newDays <= 3) why.push('it only appeared this week');
+  } else {
   if (r.parts.lowcomp > .7) why.push(`only ${fmt(p.creators)} creator${p.creators === 1 ? " is" : "s are"} on it`);
   if (r.parts.organic > .7) why.push(`each creator moves about ${fmt(f.upc)} units a day`);
   if (r.parts.momentum > .7) why.push('sales are climbing');
   if (r.parts.demand > .7) why.push('demand is strong');
   if (r.pC >= .9) why.push('but it is already crowded with creators');
+  }
   const chart = (() => {
     const h = p.hist || []; if (h.length < 2) return '<p class="hint">Only one snapshot for this product, so there is no trend line yet.</p>';
     const Wd = 600, Ht = 150, pad = 28, v = h.map(x => x[1]), mx = Math.max(...v) * 1.1 || 1;
@@ -411,11 +465,18 @@ function openDetail(k) {
     const grid = [0, .5, 1].map(t => `<line x1="${pad}" x2="${Wd - 8}" y1="${Y(mx / 1.1 * t)}" y2="${Y(mx / 1.1 * t)}" stroke="var(--line)"/><text x="${pad - 4}" y="${Y(mx / 1.1 * t) + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${fmt(mx / 1.1 * t)}</text>`).join('');
     return `<svg class="chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Units sold per day by snapshot">${grid}<path d="${d} L${X(v.length - 1)} ${Y(0)} L${X(0)} ${Y(0)}Z" fill="var(--accent-soft)"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>${v.map((y, i) => `<circle cx="${X(i)}" cy="${Y(y)}" r="2.5" fill="var(--accent)"/>`).join('')}<text x="${pad}" y="${Ht - 4}" font-size="10" fill="var(--muted)">${h[0][0]}</text><text x="${Wd - 8}" y="${Ht - 4}" font-size="10" text-anchor="end" fill="var(--muted)">${h[h.length - 1][0]}</text></svg>`;
   })();
-  $('#detailBody').innerHTML = `<header><div><h2>${esc(p.title)}</h2><p class="hint">${esc(p.shop || '')} · ${esc(p.category || '')} · ${esc(REGION_NAME[p.region] || p.region || '')}</p></div><button class="x" data-close aria-label="Close">✕</button></header>
+  $('#detailBody').innerHTML = `<header><div><h2>${esc(p.title)}</h2><p class="hint">${[p.shop, p.category, REGION_NAME[p.region] || p.region].filter(Boolean).map(esc).join(' · ')}</p></div><button class="x" data-close aria-label="Close">✕</button></header>
     <p class="why">Score <b class="num">${Math.round(r.s)}</b>${why.length ? ': ' + why.join(', ') + '.' : '.'}</p>
-    <div class="parts">${['demand', 'momentum', 'lowcomp', 'organic', 'fresh'].map(k2 => `<div class="part"><span>${W_LABEL[k2]}</span><div class="track"><div class="fill" style="width:${(r.parts[k2] * 100).toFixed(0)}%"></div></div><span class="num">${Math.round(r.parts[k2] * 100)}</span></div>`).join('')}</div>
+    <div class="parts">${['demand', 'momentum', 'lowcomp', 'organic', 'fresh'].filter(k2 => r.parts[k2] != null).map(k2 => `<div class="part"><span>${W_LABEL[k2]}</span><div class="track"><div class="fill" style="width:${(r.parts[k2] * 100).toFixed(0)}%"></div></div><span class="num">${Math.round(r.parts[k2] * 100)}</span></div>`).join('')}</div>
     ${chart}
-    <div class="kv">
+    ${r.uk ? `<div class="kv">
+      <div><small>Price (guide)</small><b class="num">${esc(p.priceText || '–')}</b></div>
+      <div><small>Commission</small><b class="num">${p.commission != null ? p.commission + '%' : '–'}</b></div>
+      <div><small>Today</small><b class="num">${p.uk.onToday ? (p.uk.listToday === 'rising_now' ? 'Rising #' : 'Best seller #') + (31 - p.uk.latestPts) : 'Not listed'}</b></div>
+      <div><small>Days listed</small><b class="num">${p.uk.daysOn}</b></div>
+      <div><small>Days rising</small><b class="num">${p.uk.rising}</b></div>
+      <div><small>First seen</small><b class="num">${esc(p.uk.firstSeen)}</b></div>
+    </div><p class="hint">Chart shows list position each day (higher is better). Creator counts are not in this source: open the product to check how many creators are on it.</p>` : ''}${r.uk ? '' : `<div class="kv">
       <div><small>Price</small><b class="num">${esc(p.priceText || p.price || '–')}</b></div>
       <div><small>Units / day</small><b class="num">${fmt(p.units)}</b></div>
       <div><small>Daily GMV</small><b class="num">${fmt(p.gmv)} ${esc(p.currency || '')}</b></div>
@@ -425,7 +486,7 @@ function openDetail(k) {
       <div><small>Commission</small><b class="num">${p.commission != null ? p.commission + '%' : '–'}</b></div>
       <div><small>Listed</small><b class="num">${esc(p.launched || '–')}</b></div>
       <div><small>Units all-time</small><b class="num">${fmt(p.totalUnits)}</b></div>
-    </div>
+    </div>`}
     <div style="display:flex;gap:8px;flex-wrap:wrap">${p.url ? `<a class="btn primary" href="${esc(p.url)}" target="_blank" rel="noopener">Open on TikTok Shop</a>` : ''}<button class="btn" data-star="${esc(key(p))}">${st.saved.has(key(p)) ? 'Remove from shortlist' : 'Add to shortlist'}</button></div>`;
   $('#detail').showModal();
 }
@@ -499,7 +560,7 @@ async function doImport() {
 /* ---------- events ---------- */
 function setSrc(s) { st.src = s; $('#srcSample').setAttribute('aria-pressed', s === 'sample'); $('#srcMine').setAttribute('aria-pressed', s === 'mine'); st.shown = 40; renderRegions(); compute(); }
 $('#srcSample').onclick = () => setSrc('sample'); $('#srcMine').onclick = () => setSrc('mine');
-$('#regions').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; st.region = b.dataset.r; store.set('region', st.region); st.shown = 40; renderRegions(); compute(); };
+$('#regions').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; st.region = b.dataset.r; store.set('region2', st.region); st.shown = 40; renderRegions(); compute(); };
 ['#q', '#cat', '#maxCreators', '#minUnits', '#minGrowth', '#hideSat', '#onlySaved', '#sort'].forEach(s => $(s).addEventListener('input', () => { st.shown = 40; render(); }));
 $('#weights').addEventListener('input', e => { const k = e.target.dataset.w; if (!k) return; st.weights[k] = +e.target.value; e.target.previousElementSibling.querySelector('output').textContent = e.target.value; store.set('weights', st.weights); compute(); });
 $('#resetW').onclick = () => { st.weights = { ...W_DEF }; store.set('weights', st.weights); renderWeights(); compute(); };
