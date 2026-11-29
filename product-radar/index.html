@@ -77,6 +77,11 @@ details.panel[open] summary::after{content:"–"}
 .info{min-width:0;display:flex;gap:12px;align-items:center}
 .info .txt{min-width:0}
 .thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:var(--sunk)}
+.manual{background:var(--gem-soft);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
+.manual .hint{color:var(--fg)}
+.mrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.mrow label{display:grid;gap:3px;font-size:12px;color:var(--muted);flex:1 1 140px}
+.mrow input{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);width:100%}
 .pic{width:100%;max-width:100%;max-height:340px;object-fit:contain;border-radius:14px;background:#fff}
 .info h3{font:600 14px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;margin-top:2px}
@@ -123,7 +128,7 @@ pre.tpl{background:var(--sunk);border-radius:10px;padding:10px;font:12px var(--m
   <header class="top">
     <div>
       <h1>Gem<span>·</span>Finder</h1>
-      <p>Spot TikTok Shop products that are selling fast with only a handful of creators on them yet. Ranked by an opportunity score you can tune.</p>
+      <p>Find TikTok Shop gems: products getting the most orders from the fewest creators who have tagged them.</p>
     </div>
     <div class="source">
       <div class="seg" role="group" aria-label="Data source">
@@ -146,6 +151,9 @@ pre.tpl{background:var(--sunk);border-radius:10px;padding:10px;font:12px var(--m
           <div class="field"><label for="maxCreators">Max creators on it <output id="maxCreatorsOut"></output></label><input type="range" id="maxCreators" min="5" max="1000" step="5" value="1000"></div>
           <div class="field"><label for="minUnits">Min units / day <output id="minUnitsOut"></output></label><input type="range" id="minUnits" min="0" max="2000" step="10" value="0"></div>
           <div class="field"><label for="minGrowth">Min growth <output id="minGrowthOut"></output></label><input type="range" id="minGrowth" min="-100" max="200" step="5" value="-100"></div>
+          <div class="field"><label for="gemMax">Gem: max creators <output id="gemMaxOut"></output></label><input type="range" id="gemMax" min="5" max="300" step="5" value="50"></div>
+          <div class="field"><label for="gemRatio">Gem: min orders per creator <output id="gemRatioOut"></output></label><input type="range" id="gemRatio" min="5" max="200" step="5" value="20"></div>
+          <label class="check"><input type="checkbox" id="gemsOnly"> Gems only</label>
           <label class="check"><input type="checkbox" id="hideSat"> Hide saturated products</label>
           <label class="check"><input type="checkbox" id="onlySaved"> Only my shortlist</label>
         </div>
@@ -161,7 +169,7 @@ pre.tpl{background:var(--sunk);border-radius:10px;padding:10px;font:12px var(--m
       <div id="notice" class="notice" hidden></div>
       <div class="summary">
         <div class="stat"><b class="num" id="sCount">0</b><span>products match</span></div>
-        <div class="stat"><b class="num" id="sGems">0</b><span>hidden gems</span></div>
+        <div class="stat"><b class="num" id="sGems">0</b><span>gems</span></div>
         <div class="stat"><b class="num" id="sMedC">0</b><span>median creators</span></div>
         <div class="stat"><b class="num" id="sTop">0</b><span>top score</span></div>
       </div>
@@ -169,8 +177,8 @@ pre.tpl{background:var(--sunk);border-radius:10px;padding:10px;font:12px var(--m
       <div class="bar">
         <label for="sort" class="hint">Sort by
           <select id="sort">
-            <option value="score">Opportunity score</option>
-            <option value="upc">Units per creator</option>
+            <option value="score">Gem score</option>
+            <option value="upc">Orders per creator</option>
             <option value="units">Units / day</option>
             <option value="growth">Growth</option>
             <option value="creators">Fewest creators</option>
@@ -185,10 +193,11 @@ pre.tpl{background:var(--sunk);border-radius:10px;padding:10px;font:12px var(--m
       <section class="how">
         <h2>How the score works</h2>
         <ol>
-          <li><b>Demand</b>: units sold per day, with recent days weighted more (each day back counts <code>e^(−0.1 × days)</code>).</li>
+          <li><b>A gem</b> is a product with the most orders from the fewest creators who have tagged it. By default that means <b>50 creators or fewer</b> and <b>at least 20 orders per creator</b>; change both under Filters.</li>
+          <li><b>Orders per creator</b> (biggest weight): orders divided by the number of creators promoting it. High means each creator who posts it sells a lot.</li>
+          <li><b>Fewest creators</b>: fewer creators promoting it today and over its lifetime scores higher, so there is still room for you.</li>
+          <li><b>Total orders</b>: orders per day, with recent days weighted more (each day back counts <code>e^(−0.1 × days)</code>), so a tiny product with 2 sales from 1 creator does not beat a real seller.</li>
           <li><b>Momentum</b>: day-on-day growth blended with the sales trend across every snapshot we have for that product.</li>
-          <li><b>Low competition</b>: fewer creators promoting it today and over its lifetime scores higher.</li>
-          <li><b>Organic pull</b>: units sold per creator and per video, plus how much comes from videos rather than lives. Lots of sales from few posts means the product sells itself.</li>
           <li><b>Freshness</b>: newer listings score higher, because there is more runway left.</li>
           <li>Each part is ranked against every product in the same market (0–100), weighted by your sliders, then rising products get a trend boost: <code>score × (1 + boost × trend)</code>.</li>
           <li>About 1 in 10 picks shows under <b>Wildcards</b>: products ranked lower that still have few creators. They are cheap tests that the main ranking would miss.</li>
@@ -225,12 +234,14 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('gemfinder.' + k); return v ? JSON.parse(v) : d } catch { return d } },
   set(k, v) { try { localStorage.setItem('gemfinder.' + k, JSON.stringify(v)) } catch {} }
 };
-const W_DEF = { demand: 20, momentum: 25, lowcomp: 25, organic: 25, fresh: 5, boost: 25 };
-const W_LABEL = { demand: 'Demand', momentum: 'Momentum', lowcomp: 'Low competition', organic: 'Organic pull', fresh: 'Freshness', boost: 'Trend boost' };
+const W_DEF = { organic: 45, lowcomp: 30, demand: 15, momentum: 10, fresh: 0, boost: 10 };
+const W_LABEL = { demand: 'Total orders', momentum: 'Momentum', lowcomp: 'Fewest creators', organic: 'Orders per creator', fresh: 'Freshness', boost: 'Trend boost' };
+const GEM_DEF = { maxC: 50, minRatio: 20 };
 const REGION_NAME = { ALL: 'All markets', US: 'United States', GB: 'United Kingdom', SG: 'Singapore', MY: 'Malaysia', PH: 'Philippines', ID: 'Indonesia', TH: 'Thailand', VN: 'Vietnam' };
 const st = {
   sample: [], mine: store.get('mine', []), src: 'sample', region: store.get('region2', 'GB'),
-  weights: { ...W_DEF, ...store.get('weights', {}) }, saved: new Set(store.get('saved', [])), shown: 40, scored: []
+  weights: { ...W_DEF, ...store.get('weights2', {}) }, saved: new Set(store.get('saved', [])), shown: 40, scored: [],
+  manual: store.get('manual', {}), gem: { ...GEM_DEF, ...store.get('gem', {}) }
 };
 
 /* ---------- maths ---------- */
@@ -271,19 +282,38 @@ function features(p) {
 function scoreUK(pool) {
   const F = pool.map(features);
   const last = pool.reduce((m, p) => p.uk.lastSeen > m ? p.uk.lastSeen : m, '');
+  const M = pool.map(p => st.manual[key(p)] || null);
+  // orders/creators typed in by the user; ranked only among products that have them
+  const ratio = M.map(m => m ? m.orders / Math.max(1, m.creators) : NaN), cre = M.map(m => m ? m.creators : NaN);
+  const pR = percentiles(ratio), pCr = percentiles(cre), pO = percentiles(M.map(m => m ? m.orders : NaN));
   const dem = percentiles(pool.map(p => p.uk.best + (p.uk.onToday ? p.uk.latestPts / 10 : 0)));
   const mom = percentiles(pool.map((p, i) => p.uk.rising + (p.uk.onToday && p.uk.listToday === 'rising_now' ? 2 : 0) + 3 * (F[i].trend || 0)));
-  const org = pool.map(p => p.uk.rising / Math.max(1, p.uk.daysOn));
   const fr = percentiles(pool.map(p => -daysBetween(p.uk.firstSeen, last)));
-  const w = st.weights, tot = w.demand + w.momentum + w.organic + w.fresh || 1;
+  const w = st.weights, nKnown = M.filter(Boolean).length;
   return pool.map((p, i) => {
-    const f = F[i];
-    const parts = { demand: dem[i], momentum: mom[i], lowcomp: null, organic: org[i], fresh: fr[i] };
-    let base = (w.demand * parts.demand + w.momentum * parts.momentum + w.organic * parts.organic + w.fresh * parts.fresh) / tot;
+    const f = F[i], m = M[i];
+    if (m) { f.upc = ratio[i]; }
+    const parts = {
+      organic: m ? (nKnown > 1 ? .6 * pR[i] + .4 * Math.min(1, ratio[i] / (st.gem.minRatio * 3)) : Math.min(1, ratio[i] / (st.gem.minRatio * 3))) : null,
+      lowcomp: m ? (nKnown > 1 ? .5 * (1 - pCr[i]) + .5 * Math.max(0, 1 - m.creators / (st.gem.maxC * 4)) : Math.max(0, 1 - m.creators / (st.gem.maxC * 4))) : null,
+      demand: m && nKnown > 1 ? .5 * pO[i] + .5 * dem[i] : dem[i], momentum: mom[i], fresh: fr[i]
+    };
+    const ks = Object.keys(parts).filter(k => parts[k] != null), tot = ks.reduce((a, k) => a + w[k], 0) || 1;
+    let base = ks.reduce((a, k) => a + w[k] * parts[k], 0) / tot;
+    if (!m) base *= .75;             // creators not checked yet: can't be a confirmed gem
     if (!p.uk.onToday) base *= .7;   // dropped off today's list
     const s = Math.max(0, Math.min(100, 100 * base * (1 + (w.boost / 100) * f.trendFactor)));
-    return { p, f, parts, s, pC: 0, pUpc: 0, uk: true, newDays: daysBetween(p.uk.firstSeen, last) };
+    return { p, f, parts, s, pC: 0, pUpc: 0, uk: true, manual: m, newDays: daysBetween(p.uk.firstSeen, last) };
   });
+}
+/* A gem: the most orders from the fewest creators who tagged the product. */
+function gemNumbers(r) {
+  if (r.uk) return r.manual ? { c: r.manual.creators, o: r.manual.orders } : null;
+  return Number.isFinite(r.p.creators) && Number.isFinite(r.p.units) ? { c: r.p.creators, o: r.p.units } : null;
+}
+function isGem(r) {
+  const g = gemNumbers(r); if (!g || g.o <= 0) return false;
+  return g.c <= st.gem.maxC && g.o / Math.max(1, g.c) >= st.gem.minRatio;
 }
 function score(pool) {
   const uk = pool.filter(p => p.uk), rest = pool.filter(p => !p.uk);
@@ -302,7 +332,7 @@ function scoreMain(pool) {
       demand: pDem[i],
       momentum: f.trend != null ? .6 * pGrow[i] + .4 * pTrend[i] : pGrow[i],
       lowcomp: .7 * (1 - pC[i]) + .3 * (1 - pTC[i]),
-      organic: .5 * pUpc[i] + .3 * pUpv[i] + .2 * f.videoShare,
+      organic: .85 * pUpc[i] + .15 * pUpv[i],
       fresh: f.age == null ? .5 : 1 - pAge[i]
     };
     const base = (w.demand * parts.demand + w.momentum * parts.momentum + w.lowcomp * parts.lowcomp + w.organic * parts.organic + w.fresh * parts.fresh) / tot;
@@ -312,14 +342,15 @@ function scoreMain(pool) {
 }
 function badges(r) {
   const b = [], p = r.p;
+  if (isGem(r)) b.push(['b-gem', '◆ Gem']);
   if (r.uk) {
+    if (!r.manual) b.push(['b-live', 'Check creators']);
     if (p.uk.listToday === 'rising_now') b.push(['b-rise', 'Rising now']);
-    if (p.uk.best >= 3) b.push(['b-gem', 'Steady best seller']);
+    if (p.uk.best >= 3) b.push(['b-new', 'Steady best seller']);
     if (r.newDays <= 3) b.push(['b-new', 'New this week']);
     if (!p.uk.onToday) b.push(['b-sat', 'Dropped off today']);
     return b;
   }
-  if ((p.creators || 0) <= 50 && r.pUpc >= .75) b.push(['b-gem', 'Hidden gem']);
   if ((r.f.growth ?? 0) >= 30 || r.f.trendFactor > .35) b.push(['b-rise', 'Rising']);
   if (r.f.age != null && r.f.age <= 60) b.push(['b-new', 'New listing']);
   if ((p.lives || 0) > 2 * Math.max(1, p.videos || 0)) b.push(['b-live', 'Live-driven']);
@@ -362,6 +393,7 @@ function filtersOut() {
   $('#maxCreatorsOut').textContent = +$('#maxCreators').value >= 1000 ? 'any' : $('#maxCreators').value;
   $('#minUnitsOut').textContent = $('#minUnits').value;
   $('#minGrowthOut').textContent = +$('#minGrowth').value <= -100 ? 'any' : $('#minGrowth').value + '%';
+  $('#gemMaxOut').textContent = '≤ ' + $('#gemMax').value; $('#gemRatioOut').textContent = '≥ ' + $('#gemRatio').value;
 }
 function compute() {
   const pool = data().filter(p => st.region === 'ALL' || (p.region || 'ALL') === st.region);
@@ -384,26 +416,26 @@ function render() {
     }
     if (hideSat && r.pC >= .9) return false;
     if (onlySaved && !st.saved.has(key(p))) return false;
+    if ($('#gemsOnly').checked && !isGem(r)) return false;
     return true;
   });
   const sorters = { score: (a, b) => b.s - a.s, upc: (a, b) => b.f.upc - a.f.upc, units: (a, b) => (b.p.units || 0) - (a.p.units || 0),
     growth: (a, b) => (b.f.growth ?? -1e9) - (a.f.growth ?? -1e9), creators: (a, b) => (a.p.creators || 0) - (b.p.creators || 0),
     fresh: (a, b) => (a.f.age ?? 1e9) - (b.f.age ?? 1e9) };
   rows.sort(sorters[$('#sort').value]);
-  const gems = rows.filter(r => badges(r).some(b => b[1] === 'Hidden gem')).length;
+  const gems = rows.filter(isGem).length;
   const cs = rows.map(r => r.p.creators || 0).sort((a, b) => a - b);
   $('#sCount').textContent = rows.length; $('#sGems').textContent = gems;
   $('#sMedC').textContent = cs.length ? fmt(cs[cs.length >> 1]) : '–';
   $('#sTop').textContent = rows.length ? Math.round(Math.max(...rows.map(r => r.s))) : '–';
   const ukMode = rows.length > 0 && rows.every(r => r.uk);
-  $('#sGems').nextElementSibling.textContent = ukMode ? 'rising today' : 'hidden gems';
-  $('#sMedC').nextElementSibling.textContent = ukMode ? 'new this week' : 'median creators';
-  if (ukMode) { $('#sGems').textContent = rows.filter(r => r.p.uk.listToday === 'rising_now').length; $('#sMedC').textContent = rows.filter(r => r.newDays <= 3).length; }
+  $('#sMedC').nextElementSibling.textContent = ukMode ? 'creators checked' : 'median creators';
+  if (ukMode) $('#sMedC').textContent = rows.filter(r => r.manual).length + ' / ' + rows.length;
   const dates = data().map(p => p.asOf).filter(Boolean).sort();
   $('#asOf').textContent = dates.length ? `Data as of ${dates[dates.length - 1]}` : '';
   const n = $('#notice');
   const ukDates = data().filter(p => p.uk).map(p => p.uk.lastSeen).sort(), ukFirst = data().filter(p => p.uk).map(p => p.uk.firstSeen).sort()[0];
-  if (st.src === 'sample' && st.region === 'GB') { n.hidden = false; n.innerHTML = `<b>UK data.</b> Daily TikTok Shop UK lists from TokMetrics (@tikshop.uk), ${ukFirst} to ${ukDates[ukDates.length - 1]}: 15 rising products and 15 best sellers each day. Products are ranked by how they move on those lists. This source has no creator counts, so check how many creators are on a product (open it on TikTok Shop) before you commit; the creator filters do not apply here.`; }
+  if (st.src === 'sample' && st.region === 'GB') { n.hidden = false; n.innerHTML = `<b>UK data.</b> Daily TikTok Shop UK lists from TokMetrics (@tikshop.uk), ${ukFirst} to ${ukDates[ukDates.length - 1]}: 15 rising products and 15 best sellers each day. This source has no creator counts, so products start ranked by how they move on those lists and are marked <b>Check creators</b>. Open a product, type in how many creators have tagged it and how many it has sold, and it is scored as a gem or not straight away.`; }
   else if (st.src === 'sample') { n.hidden = false; n.innerHTML = '<b>Sample data.</b> UK lists are from TokMetrics (19–28 Nov). Other markets are public FastMoss rankings from 3 Aug – 7 Sep 2026. Import your own export for more products.'; }
   else if (!st.mine.length) { n.hidden = false; n.innerHTML = '<b>No data imported yet.</b> Use “Import data” to add a CSV or JSON export.'; }
   else n.hidden = true;
@@ -428,8 +460,8 @@ function rowHTML(r) {
       <div class="meta">${p.category || p.topCategory ? `<span>${esc(p.category || p.topCategory)}</span>` : ''}<span>${esc(p.priceText || (p.price != null ? p.price : ''))}</span>${st.region === 'ALL' ? `<span>${esc(p.region)}</span>` : ''}${p.commission != null ? `<span>${p.commission}% commission</span>` : ''}</div>
       <div class="badges">${badges(r).map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div></div></div>
     ${r.uk ? `<div class="metrics">
-      <div><small>Days listed</small><span class="v">${p.uk.daysOn}</span></div>
-      <div><small>Rising days</small><span class="v">${p.uk.rising}</span></div>
+      <div><small>Creators</small><span class="v">${r.manual ? fmt(r.manual.creators) : '?'}</span></div>
+      <div><small>Per creator</small><span class="v">${r.manual ? fmt(r.manual.orders / Math.max(1, r.manual.creators)) : '?'}</span></div>
       <div><small>Today</small><span class="v">${p.uk.onToday ? (p.uk.listToday === 'rising_now' ? 'Rising #' : 'Best #') + (31 - p.uk.latestPts) : '–'}</span></div>
       <div><small>Commission</small><span class="v">${p.commission != null ? p.commission + '%' : '–'}</span></div>
       ${spark(p.hist)}
@@ -447,6 +479,8 @@ function openDetail(k) {
   const r = st.scored.find(x => key(x.p) === k); if (!r) return;
   const p = r.p, f = r.f;
   const why = [];
+  const gn = gemNumbers(r);
+  if (isGem(r)) why.push(`it’s a gem: ${fmt(gn.o / Math.max(1, gn.c))} orders per creator from only ${fmt(gn.c)} creator${gn.c === 1 ? '' : 's'}`);
   if (r.uk) {
     if (p.uk.listToday === 'rising_now') why.push(`it is #${31 - p.uk.latestPts} on today's rising list`);
     else if (p.uk.onToday) why.push(`it is #${31 - p.uk.latestPts} on today's best-seller list`);
@@ -480,10 +514,21 @@ function openDetail(k) {
       <div><small>Days listed</small><b class="num">${p.uk.daysOn}</b></div>
       <div><small>Days rising</small><b class="num">${p.uk.rising}</b></div>
       <div><small>First seen</small><b class="num">${esc(p.uk.firstSeen)}</b></div>
-    </div><p class="hint">Chart shows list position each day (higher is better). Creator counts are not in this source: open the product to check how many creators are on it.</p>` : ''}${r.uk ? '' : `<div class="kv">
+    </div>
+    <form class="manual" data-k="${esc(key(p))}">
+      <b>${r.manual ? 'Gem check' : 'Check if it’s a gem'}</b>
+      <p class="hint">Open the product on TikTok Shop and type in how many creators have tagged it and how many it has sold. ${r.manual ? `Saved ${esc(r.manual.at)}: ${fmt(r.manual.orders / Math.max(1, r.manual.creators))} orders per creator${isGem(r) ? ', <b>it’s a gem</b>' : ''}.` : ''}</p>
+      <div class="mrow">
+        <label>Creators who tagged it<input type="number" name="c" min="0" inputmode="numeric" value="${r.manual ? r.manual.creators : ''}"></label>
+        <label>Orders (sold)<input type="number" name="o" min="0" inputmode="numeric" value="${r.manual ? r.manual.orders : ''}"></label>
+        <button class="btn primary">Save</button>
+      </div>
+    </form>
+    <p class="hint">Chart shows list position each day (higher is better).</p>` : ''}${r.uk ? '' : `<div class="kv">
       <div><small>Price</small><b class="num">${esc(p.priceText || p.price || '–')}</b></div>
       <div><small>Units / day</small><b class="num">${fmt(p.units)}</b></div>
       <div><small>Daily GMV</small><b class="num">${fmt(p.gmv)} ${esc(p.currency || '')}</b></div>
+      <div><small>Orders per creator</small><b class="num">${fmt(f.upc)}</b></div>
       <div><small>Creators today</small><b class="num">${fmt(p.creators)}</b></div>
       <div><small>Creators all-time</small><b class="num">${fmt(p.totalCreators)}</b></div>
       <div><small>Videos / lives</small><b class="num">${fmt(p.videos)} / ${fmt(p.lives)}</b></div>
@@ -565,9 +610,18 @@ async function doImport() {
 function setSrc(s) { st.src = s; $('#srcSample').setAttribute('aria-pressed', s === 'sample'); $('#srcMine').setAttribute('aria-pressed', s === 'mine'); st.shown = 40; renderRegions(); compute(); }
 $('#srcSample').onclick = () => setSrc('sample'); $('#srcMine').onclick = () => setSrc('mine');
 $('#regions').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; st.region = b.dataset.r; store.set('region2', st.region); st.shown = 40; renderRegions(); compute(); };
-['#q', '#cat', '#maxCreators', '#minUnits', '#minGrowth', '#hideSat', '#onlySaved', '#sort'].forEach(s => $(s).addEventListener('input', () => { st.shown = 40; render(); }));
-$('#weights').addEventListener('input', e => { const k = e.target.dataset.w; if (!k) return; st.weights[k] = +e.target.value; e.target.previousElementSibling.querySelector('output').textContent = e.target.value; store.set('weights', st.weights); compute(); });
-$('#resetW').onclick = () => { st.weights = { ...W_DEF }; store.set('weights', st.weights); renderWeights(); compute(); };
+['#q', '#cat', '#maxCreators', '#minUnits', '#minGrowth', '#hideSat', '#onlySaved', '#gemsOnly', '#sort'].forEach(s => $(s).addEventListener('input', () => { st.shown = 40; render(); }));
+$('#weights').addEventListener('input', e => { const k = e.target.dataset.w; if (!k) return; st.weights[k] = +e.target.value; e.target.previousElementSibling.querySelector('output').textContent = e.target.value; store.set('weights2', st.weights); compute(); });
+$('#resetW').onclick = () => { st.weights = { ...W_DEF }; store.set('weights2', st.weights); renderWeights(); compute(); };
+['#gemMax', '#gemRatio'].forEach(s => $(s).addEventListener('input', () => { st.gem = { maxC: +$('#gemMax').value, minRatio: +$('#gemRatio').value }; store.set('gem', st.gem); compute(); }));
+$('#gemMax').value = st.gem.maxC; $('#gemRatio').value = st.gem.minRatio;
+document.addEventListener('submit', e => {
+  const f = e.target.closest('form.manual'); if (!f) return; e.preventDefault();
+  const c = parseFloat(f.querySelector('[name=c]').value), o = parseFloat(f.querySelector('[name=o]').value);
+  if (Number.isFinite(c) && Number.isFinite(o) && c >= 0 && o >= 0) st.manual[f.dataset.k] = { creators: c, orders: o, at: new Date().toISOString().slice(0, 10) };
+  else delete st.manual[f.dataset.k];
+  store.set('manual', st.manual); compute(); openDetail(f.dataset.k);
+});
 $('#more').onclick = () => { st.shown += 40; render(); };
 function toggleStar(k) { st.saved.has(k) ? st.saved.delete(k) : st.saved.add(k); store.set('saved', [...st.saved]); }
 document.addEventListener('click', e => {
