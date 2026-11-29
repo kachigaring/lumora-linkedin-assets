@@ -39,6 +39,7 @@ for pid, r in seen.items():
         'units': None, 'gmv': None, 'growth': None, 'creators': None, 'totalCreators': None, 'videos': None, 'lives': None,
         'commission': num(p.get('commission')), 'launched': '', 'totalUnits': None, 'shop': '',
         'url': p.get('productUrl', ''), 'asOf': ds[-1][0], 'hist': hist,
+        'img': f'img/{pid}.jpg' if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(out)), 'img', f'{pid}.jpg')) else '',
         'uk': {'daysOn': len(ds), 'rising': rising, 'best': best, 'firstSeen': ds[0][0], 'lastSeen': ds[-1][0],
                'latestPts': ds[-1][1][0], 'onToday': ds[-1][0] == latest, 'listToday': ds[-1][1][1] if ds[-1][0] == latest else None},
     })

@@ -74,7 +74,10 @@ details.panel[open] summary::after{content:"–"}
 .score{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:700 17px var(--display);background:conic-gradient(var(--c) calc(var(--p)*1%),var(--sunk) 0);position:relative}
 .score::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface)}
 .score i{position:relative;font-style:normal}
-.info{min-width:0}
+.info{min-width:0;display:flex;gap:12px;align-items:center}
+.info .txt{min-width:0}
+.thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:var(--sunk)}
+.pic{width:100%;max-width:100%;max-height:340px;object-fit:contain;border-radius:14px;background:#fff}
 .info h3{font:600 14px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;margin-top:2px}
 .badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
@@ -421,9 +424,9 @@ function rowHTML(r) {
   const p = r.p, g = r.f.growth, saved = st.saved.has(key(p));
   return `<article class="row" data-k="${esc(key(p))}" tabindex="0">
     <div class="score" style="--p:${r.s.toFixed(0)};--c:${scoreColor(r.s)}"><i class="num">${Math.round(r.s)}</i></div>
-    <div class="info"><h3 title="${esc(p.title)}">${esc(p.title)}</h3>
+    <div class="info">${p.img ? `<img class="thumb" src="${esc(p.img)}" alt="" loading="lazy">` : ''}<div class="txt"><h3 title="${esc(p.title)}">${esc(p.title)}</h3>
       <div class="meta">${p.category || p.topCategory ? `<span>${esc(p.category || p.topCategory)}</span>` : ''}<span>${esc(p.priceText || (p.price != null ? p.price : ''))}</span>${st.region === 'ALL' ? `<span>${esc(p.region)}</span>` : ''}${p.commission != null ? `<span>${p.commission}% commission</span>` : ''}</div>
-      <div class="badges">${badges(r).map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div></div>
+      <div class="badges">${badges(r).map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div></div></div>
     ${r.uk ? `<div class="metrics">
       <div><small>Days listed</small><span class="v">${p.uk.daysOn}</span></div>
       <div><small>Rising days</small><span class="v">${p.uk.rising}</span></div>
@@ -466,6 +469,7 @@ function openDetail(k) {
     return `<svg class="chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Units sold per day by snapshot">${grid}<path d="${d} L${X(v.length - 1)} ${Y(0)} L${X(0)} ${Y(0)}Z" fill="var(--accent-soft)"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>${v.map((y, i) => `<circle cx="${X(i)}" cy="${Y(y)}" r="2.5" fill="var(--accent)"/>`).join('')}<text x="${pad}" y="${Ht - 4}" font-size="10" fill="var(--muted)">${h[0][0]}</text><text x="${Wd - 8}" y="${Ht - 4}" font-size="10" text-anchor="end" fill="var(--muted)">${h[h.length - 1][0]}</text></svg>`;
   })();
   $('#detailBody').innerHTML = `<header><div><h2>${esc(p.title)}</h2><p class="hint">${[p.shop, p.category, REGION_NAME[p.region] || p.region].filter(Boolean).map(esc).join(' · ')}</p></div><button class="x" data-close aria-label="Close">✕</button></header>
+    ${p.img ? `<a href="${esc(p.img)}" target="_blank" rel="noopener"><img class="pic" src="${esc(p.img)}" alt="${esc(p.title)}"></a>` : ''}
     <p class="why">Score <b class="num">${Math.round(r.s)}</b>${why.length ? ': ' + why.join(', ') + '.' : '.'}</p>
     <div class="parts">${['demand', 'momentum', 'lowcomp', 'organic', 'fresh'].filter(k2 => r.parts[k2] != null).map(k2 => `<div class="part"><span>${W_LABEL[k2]}</span><div class="track"><div class="fill" style="width:${(r.parts[k2] * 100).toFixed(0)}%"></div></div><span class="num">${Math.round(r.parts[k2] * 100)}</span></div>`).join('')}</div>
     ${chart}
