@@ -63,6 +63,26 @@ const Slam: React.FC<{ delay?: number; children: React.ReactNode; style?: React.
 
 const Stroke: React.CSSProperties = { WebkitTextStroke: "0px", textShadow: "0 4px 0 rgba(0,0,0,0.22), 0 2px 10px rgba(0,0,0,0.35)" };
 
+// drifting fruit emoji for energy/motion
+const FruitConfetti: React.FC<{ seed?: number; n?: number }> = ({ seed = 1, n = 14 }) => {
+  const frame = useCurrentFrame();
+  const emojis = ["🍓", "🥝", "🫐", "🥭", "🍑", "🍏"];
+  const items = React.useMemo(() => Array.from({ length: n }, (_, i) => {
+    const r = (Math.sin(seed * 99 + i * 71.3) + 1) / 2;
+    const r2 = (Math.cos(seed * 51 + i * 33.7) + 1) / 2;
+    return { x: r * 100, size: 34 + r2 * 44, speed: 0.5 + r * 1.3, emoji: emojis[i % emojis.length], sway: 20 + r2 * 40, ph: r * 6 };
+  }), [seed, n]);
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", pointerEvents: "none" }}>
+      {items.map((it, i) => {
+        const y = 1180 - ((frame * it.speed * 7 + i * 140) % 1400);
+        const x = it.x * 10.8 + Math.sin(frame / 22 + it.ph) * it.sway;
+        return <div key={i} style={{ position: "absolute", left: x, top: y, fontSize: it.size, opacity: 0.85, transform: `rotate(${Math.sin(frame / 18 + i) * 25}deg)` }}>{it.emoji}</div>;
+      })}
+    </AbsoluteFill>
+  );
+};
+
 export const FruitShort: React.FC = () => {
   const frame = useCurrentFrame();
   // quick shake on the very first frames for a pattern-interrupt
@@ -75,6 +95,7 @@ export const FruitShort: React.FC = () => {
         <AbsoluteFill style={{ transform: `translateX(${shake}px)` }}>
           <Hero src="grid.png" fit="cover" from={1.25} to={1.42} bg={INK} />
           <Scrim pos="full" />
+          <FruitConfetti seed={3} n={12} />
         </AbsoluteFill>
         <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", padding: 40 }}>
           <Slam style={{ color: "#fff", fontFamily: display, fontSize: 118, fontWeight: 900, textAlign: "center", lineHeight: 0.95, ...Stroke }}>
@@ -111,6 +132,7 @@ export const FruitShort: React.FC = () => {
       <Beat from={189} durationInFrames={90}>
         <Hero src="grid.png" fit="cover" from={1.08} to={1.2} bg={INK} />
         <Scrim pos="top" />
+        <FruitConfetti seed={7} n={10} />
         <AbsoluteFill style={{ alignItems: "center", paddingTop: 80 }}>
           <Slam style={{ color: "#fff", fontFamily: display, fontSize: 86, fontWeight: 900, textAlign: "center", lineHeight: 0.95, ...Stroke }}>
             SO MANY<br />FLAVOURS
