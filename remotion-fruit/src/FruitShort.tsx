@@ -116,10 +116,10 @@ export const FruitShort: React.FC = () => {
       {/* BEAT 2 — product (3.3–6.3s) */}
       <Beat from={99} durationInFrames={90}>
         <AbsoluteFill style={{ background: CREAM }} />
-        <AbsoluteFill style={{ top: "36%", bottom: "4%" }}>
-          <Img src={staticFile("box.png")} style={{ width: "100%", height: "100%", objectFit: "contain", transform: `scale(${interpolate(frame, [99, 189], [1.02, 1.12])})` }} />
+        <AbsoluteFill style={{ top: "24%", bottom: "1%" }}>
+          <Img src={staticFile("box.png")} style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center top", transform: `scale(${interpolate(frame, [99, 189], [1.12, 1.22])})` }} />
         </AbsoluteFill>
-        <AbsoluteFill style={{ alignItems: "center", paddingTop: 110 }}>
+        <AbsoluteFill style={{ alignItems: "center", paddingTop: 90 }}>
           <Slam style={{ color: BERRY, fontFamily: display, fontSize: 92, fontWeight: 900, textAlign: "center", lineHeight: 0.95 }}>REAL FRUIT.</Slam>
           <Pop delay={10} style={{ color: INK, fontSize: 48, fontWeight: 800, marginTop: 6 }}>nothing else.</Pop>
           <Pop delay={20} style={{ color: INK, fontSize: 30, marginTop: 20, textAlign: "center", maxWidth: 820, opacity: 0.8 }}>
