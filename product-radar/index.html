@@ -2,223 +2,216 @@
 <title>Gem Finder</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&display=swap">
 <style>
-/* Layout: sticky toolbar, filter rail on the left (collapses on phones), ranked product rows on the right. */
+/* Layout: one column. Header, tab bar with counts, search + sort, product cards. Advanced settings folded away.
+   Colours follow the Lumora CVs brand: lavender, soft pink, plum on warm off-white. */
 :root{
-  --bg:#f5f6fa; --surface:#ffffff; --sunk:#eceef5; --line:#dde1ec;
-  --fg:#151a2c; --muted:#5d6580; --accent:#3150f5; --accent-soft:#e4e9ff;
-  --gem:#c8326f; --gem-soft:#fbe3ed; --good:#18825a; --good-soft:#dcf3e8; --warn:#b26a00; --warn-soft:#fdf0d9; --bad:#c23b3b; --bad-soft:#fbe2e2;
-  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --bg:#f9f8f8; --surface:#ffffff; --sunk:#f4eef6; --line:#e8dfec;
+  --fg:#2a2230; --muted:#6e6375;
+  --plum:#765378; --plum-ink:#ffffff; --lav:#cdb4db; --lav-soft:#efe6f4; --pink:#ffdae8; --link:#945eb2;
+  --good:#1d7a52; --good-soft:#dcf2e7; --warn:#9a5b00; --warn-soft:#fbeed6; --bad:#b23a48; --bad-soft:#fbe3e6;
+  --display:"Inter Tight","Inter",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0e1120; --surface:#171b2e; --sunk:#1f2439; --line:#2a3050;
-  --fg:#e7e9f4; --muted:#9aa2c0; --accent:#8099ff; --accent-soft:#232c55;
-  --gem:#ff74a8; --gem-soft:#3a1c2c; --good:#4fd39b; --good-soft:#163428; --warn:#f0b351; --warn-soft:#3a2c14; --bad:#ff8080; --bad-soft:#3b1d1f; color-scheme:dark}}
+  --bg:#1b1520; --surface:#251d2b; --sunk:#2f2537; --line:#3c3045; --fg:#f2ecf5; --muted:#b6a9bd;
+  --plum:#cdb4db; --plum-ink:#2a1f30; --lav:#9a7fae; --lav-soft:#3a2d45; --pink:#5a3346; --link:#d9bfea;
+  --good:#5fd3a0; --good-soft:#173528; --warn:#f0b351; --warn-soft:#3a2c14; --bad:#ff8a96; --bad-soft:#3d1d24; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0e1120; --surface:#171b2e; --sunk:#1f2439; --line:#2a3050;
-  --fg:#e7e9f4; --muted:#9aa2c0; --accent:#8099ff; --accent-soft:#232c55;
-  --gem:#ff74a8; --gem-soft:#3a1c2c; --good:#4fd39b; --good-soft:#163428; --warn:#f0b351; --warn-soft:#3a2c14; --bad:#ff8080; --bad-soft:#3b1d1f; color-scheme:dark}
+  --bg:#1b1520; --surface:#251d2b; --sunk:#2f2537; --line:#3c3045; --fg:#f2ecf5; --muted:#b6a9bd;
+  --plum:#cdb4db; --plum-ink:#2a1f30; --lav:#9a7fae; --lav-soft:#3a2d45; --pink:#5a3346; --link:#d9bfea;
+  --good:#5fd3a0; --good-soft:#173528; --warn:#f0b351; --warn-soft:#3a2c14; --bad:#ff8a96; --bad-soft:#3d1d24; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font:14px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
-h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 56px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.wrap{max-width:1240px;margin:0 auto}
-header.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;padding-block:28px 18px}
-header.top h1{font-size:30px;letter-spacing:-.01em}
-header.top h1 span{color:var(--gem)}
-header.top p{margin:4px 0 0;color:var(--muted);max-width:60ch}
-.source{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.seg{display:inline-flex;background:var(--sunk);border-radius:10px;padding:3px}
-.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-weight:500}
-.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.btn{border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:9px;cursor:pointer;font-weight:500}
-.btn:hover{border-color:var(--accent)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.regions{display:flex;flex-wrap:wrap;gap:6px;padding-block:4px 16px}
-.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:500}
-.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;align-items:start}
-@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
-aside.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:grid;gap:14px}
-@media (max-width:860px){aside.rail{position:static}}
-details.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-details.panel summary{cursor:pointer;font-family:var(--display);font-weight:700;font-size:15px;list-style:none;display:flex;justify-content:space-between}
-details.panel summary::after{content:"+";color:var(--muted)}
-details.panel[open] summary::after{content:"–"}
-.fields{display:grid;gap:12px;margin-top:12px}
-.field label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
-.field label output{font-family:var(--mono);color:var(--fg);text-transform:none;letter-spacing:0}
-.field input[type=search],.field select,.field input[type=number]{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-.field input[type=range]{width:100%;accent-color:var(--accent)}
-.check{display:flex;gap:8px;align-items:center;font-size:13px}
-.hint{font-size:12px;color:var(--muted);margin:0}
-.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
-@media (max-width:560px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.stat b{display:block;font:700 22px var(--display)}
-.stat span{font-size:12px;color:var(--muted)}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
-.bar select{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.notice{background:var(--warn-soft);color:var(--fg);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px}
-.notice b{color:var(--warn)}
-.wild{background:var(--surface);border:1px dashed var(--gem);border-radius:14px;padding:12px 14px;margin-bottom:14px}
-.wild h3{font-size:14px;margin-bottom:6px;color:var(--gem)}
-.wild ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
-.wild li button{background:none;border:0;padding:0;cursor:pointer;text-align:left;color:var(--fg);text-decoration:underline;text-decoration-color:var(--line)}
-.list{display:grid;gap:8px}
-.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
-.row:hover{border-color:var(--accent)}
-.score{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:700 17px var(--display);background:conic-gradient(var(--c) calc(var(--p)*1%),var(--sunk) 0);position:relative}
-.score::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface)}
-.score i{position:relative;font-style:normal}
-.info{min-width:0;display:flex;gap:12px;align-items:center}
-.info .txt{min-width:0}
-.thumb{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none;background:var(--sunk)}
-.manual{background:var(--gem-soft);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
-.manual .hint{color:var(--fg)}
-.mrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-.mrow label{display:grid;gap:3px;font-size:12px;color:var(--muted);flex:1 1 140px}
-.mrow input{padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);width:100%}
-.pic{width:100%;max-width:100%;max-height:340px;object-fit:contain;border-radius:14px;background:#fff}
-.info h3{font:600 14px var(--body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;margin-top:2px}
-.badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
-.b-gem{background:var(--gem-soft);color:var(--gem)}.b-rise{background:var(--good-soft);color:var(--good)}
-.b-sat{background:var(--bad-soft);color:var(--bad)}.b-live{background:var(--warn-soft);color:var(--warn)}.b-new{background:var(--accent-soft);color:var(--accent)}
-.metrics{display:grid;grid-template-columns:repeat(4,auto) 90px 28px;gap:4px 18px;align-items:center;text-align:right}
-.metrics div small{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-.metrics .v{font:500 14px var(--mono);font-variant-numeric:tabular-nums}
-.up{color:var(--good)}.down{color:var(--bad)}
-.star{border:0;background:none;font-size:20px;cursor:pointer;color:var(--muted);padding:0}
-.star[aria-pressed="true"]{color:var(--gem)}
-@media (max-width:980px){.row{grid-template-columns:52px minmax(0,1fr)}.metrics{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr)) 70px 28px;text-align:left;gap:4px 10px}}
-@media (max-width:480px){.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics svg{display:none}}
-.more{margin:14px auto 0;display:block}
-.empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--muted)}
-dialog{border:0;border-radius:18px;padding:0;max-width:min(680px,calc(100vw - 32px));width:100%;background:var(--surface);color:var(--fg);box-shadow:0 20px 60px rgba(0,0,0,.35)}
-dialog::backdrop{background:rgba(10,12,25,.55)}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:980px;margin:0 auto}
+.hint{font-size:13px;color:var(--muted);margin:0}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:26px 18px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--lav),var(--pink));display:grid;place-items:center;color:var(--plum);font:800 22px var(--display)}
+.brand h1{font-size:26px}
+.brand p{margin:0;color:var(--muted);font-size:14px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14px;color:var(--fg);text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--plum)}
+.btn.primary{background:var(--plum);border-color:var(--plum);color:var(--plum-ink)}
+.btn.small{padding:6px 12px;font-size:13px}
+
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;border:0;background:none;padding:10px 14px;border-radius:12px;cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap}
+.tab .count{font-size:12px;background:var(--sunk);color:var(--muted);padding:1px 8px;border-radius:999px}
+.tab[aria-selected="true"]{background:var(--lav-soft);color:var(--plum)}
+.tab[aria-selected="true"] .count{background:var(--plum);color:var(--plum-ink)}
+.tabhelp{margin:10px 2px 0}
+
+/* toolbar */
+.toolbar{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.search{flex:1 1 260px;position:relative}
+.search input{width:100%;padding:11px 14px 11px 40px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.toolbar select{padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-weight:500}
+
+.notice{background:var(--lav-soft);border-radius:14px;padding:12px 16px;font-size:14px;margin-top:14px}
+.notice b{color:var(--plum)}
+
+/* cards */
+.list{display:grid;gap:10px;margin-top:14px}
+.card{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;cursor:pointer;text-align:left;width:100%;color:inherit}
+.card:hover{border-color:var(--lav)}
+.pic{width:84px;height:84px;border-radius:14px;object-fit:cover;background:var(--sunk)}
+.nopic{width:84px;height:84px;border-radius:14px;background:var(--sunk)}
+.info{min-width:0;display:grid;gap:4px}
+.info h3{font:600 15px/1.35 var(--body);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:13px}
+.meta b{color:var(--fg);font-weight:600}
+.badges{display:flex;flex-wrap:wrap;gap:5px}
+.badge{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px}
+.b-gem{background:var(--plum);color:var(--plum-ink)}
+.b-rise{background:var(--good-soft);color:var(--good)}
+.b-new{background:var(--lav-soft);color:var(--plum)}
+.b-check{background:var(--warn-soft);color:var(--warn)}
+.b-drop{background:var(--bad-soft);color:var(--bad)}
+.side{display:flex;gap:14px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(3,auto);gap:2px 16px;text-align:right}
+.stats small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.stats span{font-weight:600}
+.ring{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p)*1%),var(--sunk) 0);position:relative;flex:none}
+.ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--surface)}
+.ring i{position:relative;font:700 17px var(--display);font-style:normal}
+.star{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:var(--muted);padding:4px}
+.star[aria-pressed="true"]{color:var(--plum)}
+@media (max-width:720px){
+  .card{grid-template-columns:64px minmax(0,1fr);gap:12px}
+  .pic,.nopic{width:64px;height:64px}
+  .side{grid-column:1/-1;justify-content:space-between}
+  .stats{text-align:left}
+}
+.more{margin:16px auto 0;display:flex}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:18px;padding:32px;text-align:center;color:var(--muted)}
+
+/* folded sections */
+details.fold{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin-top:14px}
+details.fold summary{cursor:pointer;font:700 15px var(--display);list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary::after{content:"+";color:var(--muted);font-size:20px}
+details.fold[open] summary::after{content:"–"}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-top:14px}
+@media (max-width:640px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.field label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field label output{color:var(--fg);font-weight:600}
+.field input[type=range]{width:100%;accent-color:var(--plum)}
+.check{display:flex;gap:8px;align-items:center;font-size:14px}
+.how ol{margin:12px 0 0;padding-left:20px;display:grid;gap:8px;max-width:72ch}
+
+/* dialogs */
+dialog{border:0;border-radius:22px;padding:0;max-width:min(640px,calc(100vw - 24px));width:100%;background:var(--surface);color:var(--fg);box-shadow:0 24px 70px rgba(40,20,50,.35)}
+dialog::backdrop{background:rgba(30,18,38,.55)}
 .dlg{padding:22px;display:grid;gap:16px}
-.dlg header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.dlg h2{font-size:19px}
-.x{border:0;background:var(--sunk);border-radius:8px;width:32px;height:32px;cursor:pointer;flex:none}
+.dhead{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:start}
+.dhead img{width:96px;height:96px;border-radius:16px;object-fit:cover;background:#fff}
+.dhead h2{font-size:18px;line-height:1.3}
+.x{border:0;background:var(--sunk);border-radius:999px;width:34px;height:34px;cursor:pointer}
+.gemcheck{background:var(--lav-soft);border-radius:16px;padding:14px 16px;display:grid;gap:8px}
+.gemcheck b{color:var(--plum)}
+.mrow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.mrow label{display:grid;gap:4px;font-size:13px;color:var(--muted);flex:1 1 140px}
+.mrow input{padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);width:100%}
+.verdict{border-radius:14px;padding:12px 14px;font-size:14px}
+.verdict.yes{background:var(--plum);color:var(--plum-ink)}
+.verdict.no{background:var(--sunk)}
 .parts{display:grid;gap:8px}
-.part{display:grid;grid-template-columns:130px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:13px}
-.part .track{height:8px;background:var(--sunk);border-radius:99px;overflow:hidden}
-.part .fill{height:100%;background:var(--accent);border-radius:99px}
-.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media (max-width:520px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.part{grid-template-columns:100px minmax(0,1fr) 36px}}
-.kv div{background:var(--sunk);border-radius:10px;padding:8px 10px}
-.kv small{display:block;font-size:11px;color:var(--muted)}
-.why{background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin:0}
-.chart{width:100%;height:150px}
-textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;font:12px var(--mono)}
-pre.tpl{background:var(--sunk);border-radius:10px;padding:10px;font:12px var(--mono);overflow-x:auto;margin:0}
-.how{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:22px}
-.how h2{font-size:17px;margin-bottom:8px}
-.how ol{margin:0;padding-left:20px;display:grid;gap:6px;max-width:80ch}
-.how code{font-family:var(--mono);font-size:12px;background:var(--sunk);padding:1px 5px;border-radius:5px}
+.part{display:grid;grid-template-columns:140px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:13px}
+.track{height:8px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.fill{height:100%;background:var(--plum);border-radius:99px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv div{background:var(--sunk);border-radius:12px;padding:8px 12px}
+.kv small{display:block;font-size:12px;color:var(--muted)}
+@media (max-width:520px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}.part{grid-template-columns:110px minmax(0,1fr) 30px}.dhead{grid-template-columns:72px minmax(0,1fr) auto}.dhead img{width:72px;height:72px}}
+.chart{width:100%;height:140px}
+textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px;font:13px ui-monospace,monospace}
+pre.tpl{background:var(--sunk);border-radius:12px;padding:10px;font:12px ui-monospace,monospace;overflow-x:auto;margin:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
 <div class="wrap">
   <header class="top">
-    <div>
-      <h1>Gem<span>·</span>Finder</h1>
-      <p>Find TikTok Shop gems: products getting the most orders from the fewest creators who have tagged them.</p>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">◆</div>
+      <div><h1>Gem Finder</h1><p>TikTok Shop UK · most orders from the fewest creators</p></div>
     </div>
-    <div class="source">
-      <div class="seg" role="group" aria-label="Data source">
-        <button id="srcSample" aria-pressed="true">Sample data</button>
-        <button id="srcMine" aria-pressed="false">My data</button>
-      </div>
-      <button class="btn primary" id="openImport">Import data</button>
+    <div class="actions">
+      <button class="btn small" id="srcToggle" hidden></button>
+      <button class="btn primary small" id="openImport">Import data</button>
     </div>
   </header>
 
-  <div class="regions" id="regions" role="group" aria-label="Market"></div>
+  <nav class="tabs" role="tablist" aria-label="Views" id="tabs"></nav>
+  <p class="hint tabhelp" id="tabHelp"></p>
 
-  <div class="layout">
-    <aside class="rail">
-      <details class="panel" open>
-        <summary>Filters</summary>
-        <div class="fields">
-          <div class="field"><label for="q">Search</label><input type="search" id="q" placeholder="e.g. serum, hoodie, desk"></div>
-          <div class="field"><label for="cat">Category</label><select id="cat"></select></div>
-          <div class="field"><label for="maxCreators">Max creators on it <output id="maxCreatorsOut"></output></label><input type="range" id="maxCreators" min="5" max="1000" step="5" value="1000"></div>
-          <div class="field"><label for="minUnits">Min units / day <output id="minUnitsOut"></output></label><input type="range" id="minUnits" min="0" max="2000" step="10" value="0"></div>
-          <div class="field"><label for="minGrowth">Min growth <output id="minGrowthOut"></output></label><input type="range" id="minGrowth" min="-100" max="200" step="5" value="-100"></div>
-          <div class="field"><label for="gemMax">Gem: max creators <output id="gemMaxOut"></output></label><input type="range" id="gemMax" min="5" max="300" step="5" value="50"></div>
-          <div class="field"><label for="gemRatio">Gem: min orders per creator <output id="gemRatioOut"></output></label><input type="range" id="gemRatio" min="5" max="200" step="5" value="20"></div>
-          <label class="check"><input type="checkbox" id="gemsOnly"> Gems only</label>
-          <label class="check"><input type="checkbox" id="hideSat"> Hide saturated products</label>
-          <label class="check"><input type="checkbox" id="onlySaved"> Only my shortlist</label>
-        </div>
-      </details>
-      <details class="panel" open>
-        <summary>Score weights</summary>
-        <div class="fields" id="weights"></div>
-        <button class="btn" id="resetW">Reset weights</button>
-      </details>
-    </aside>
-
-    <main>
-      <div id="notice" class="notice" hidden></div>
-      <div class="summary">
-        <div class="stat"><b class="num" id="sCount">0</b><span>products match</span></div>
-        <div class="stat"><b class="num" id="sGems">0</b><span>gems</span></div>
-        <div class="stat"><b class="num" id="sMedC">0</b><span>median creators</span></div>
-        <div class="stat"><b class="num" id="sTop">0</b><span>top score</span></div>
-      </div>
-      <div class="wild" id="wild" hidden><h3>Wildcards to test</h3><ul id="wildList"></ul></div>
-      <div class="bar">
-        <label for="sort" class="hint">Sort by
-          <select id="sort">
-            <option value="score">Gem score</option>
-            <option value="upc">Orders per creator</option>
-            <option value="units">Units / day</option>
-            <option value="growth">Growth</option>
-            <option value="creators">Fewest creators</option>
-            <option value="fresh">Newest listing</option>
-          </select>
-        </label>
-        <span class="hint" id="asOf"></span>
-      </div>
-      <div class="list" id="list"></div>
-      <button class="btn more" id="more" hidden>Show more</button>
-
-      <section class="how">
-        <h2>How the score works</h2>
-        <ol>
-          <li><b>A gem</b> is a product with the most orders from the fewest creators who have tagged it. By default that means <b>50 creators or fewer</b> and <b>at least 20 orders per creator</b>; change both under Filters.</li>
-          <li><b>Orders per creator</b> (biggest weight): orders divided by the number of creators promoting it. High means each creator who posts it sells a lot.</li>
-          <li><b>Fewest creators</b>: fewer creators promoting it today and over its lifetime scores higher, so there is still room for you.</li>
-          <li><b>Total orders</b>: orders per day, with recent days weighted more (each day back counts <code>e^(−0.1 × days)</code>), so a tiny product with 2 sales from 1 creator does not beat a real seller.</li>
-          <li><b>Momentum</b>: day-on-day growth blended with the sales trend across every snapshot we have for that product.</li>
-          <li><b>Freshness</b>: newer listings score higher, because there is more runway left.</li>
-          <li>Each part is ranked against every product in the same market (0–100), weighted by your sliders, then rising products get a trend boost: <code>score × (1 + boost × trend)</code>.</li>
-          <li>About 1 in 10 picks shows under <b>Wildcards</b>: products ranked lower that still have few creators. They are cheap tests that the main ranking would miss.</li>
-        </ol>
-        <p class="hint" style="margin-top:10px">Sales figures in the sample are estimates from a public FastMoss ranking (top products per market, 3 Aug – 7 Sep 2026). They show direction, not exact sales. Video view counts are not in this data, so organic pull is measured from sales per creator and per video.</p>
-      </section>
-    </main>
+  <div class="toolbar">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="q" placeholder="Search products, e.g. gloves, brush, desk" aria-label="Search products">
+    </div>
+    <select id="sort" aria-label="Sort by">
+      <option value="score">Best gems first</option>
+      <option value="upc">Most orders per creator</option>
+      <option value="creators">Fewest creators</option>
+      <option value="today">Today's rank</option>
+      <option value="new">Newest on the lists</option>
+      <option value="commission">Highest commission</option>
+      <option value="price">Lowest price</option>
+    </select>
   </div>
+
+  <div class="notice" id="notice" hidden></div>
+  <div class="list" id="list"></div>
+  <button class="btn more" id="more" hidden>Show more</button>
+
+  <details class="fold" id="settings">
+    <summary>Gem rules and settings</summary>
+    <div class="grid2">
+      <div class="field"><label for="gemMax">A gem has at most <output id="gemMaxOut"></output></label><input type="range" id="gemMax" min="5" max="300" step="5"></div>
+      <div class="field"><label for="gemRatio">and at least <output id="gemRatioOut"></output></label><input type="range" id="gemRatio" min="5" max="200" step="5"></div>
+      <label class="check"><input type="checkbox" id="hideDropped"> Hide products that dropped off today's lists</label>
+    </div>
+    <h3 style="font-size:14px;margin-top:18px">What counts most in the score</h3>
+    <div class="grid2" id="weights"></div>
+    <button class="btn small" id="resetW" style="margin-top:12px">Reset to default</button>
+  </details>
+
+  <details class="fold how">
+    <summary>How Gem Finder works</summary>
+    <ol>
+      <li><b>A gem</b> is a product getting lots of orders from very few creators. By default: <b>50 creators or fewer</b> and <b>at least 20 orders per creator</b>. Change this under “Gem rules and settings”.</li>
+      <li>The UK lists show what is rising and selling on TikTok Shop UK each day, but not how many creators have tagged each product. So new products start in <b>Check creators</b>.</li>
+      <li>Tap a product, open it on TikTok Shop, and type in how many creators have tagged it and how many it has sold. Gem Finder tells you straight away whether it’s a gem, and it moves up the list.</li>
+      <li>The score is mostly <b>orders per creator</b> and <b>fewest creators</b>, then total orders and momentum on the daily lists. Recent days count more than older ones, and rising products get a small boost.</li>
+      <li>Got an export from FastMoss, Kalodata or the TikTok Shop affiliate centre? Use <b>Import data</b>. Products with creator and order columns are checked automatically.</li>
+    </ol>
+    <p class="hint" style="margin-top:10px" id="sourceNote"></p>
+  </details>
 </div>
 
 <dialog id="detail"><div class="dlg" id="detailBody"></div></dialog>
 
 <dialog id="importDlg"><div class="dlg">
-  <header><h2>Import your research</h2><button class="x" data-close aria-label="Close">✕</button></header>
+  <div class="dhead" style="grid-template-columns:minmax(0,1fr) auto"><h2>Import your research</h2><button class="x" data-close aria-label="Close">✕</button></div>
   <p class="hint">Upload a CSV or JSON export (FastMoss, Kalodata, TikTok Shop affiliate centre, or your own sheet) or paste rows below. Column names are matched automatically.</p>
   <input type="file" id="file" accept=".csv,.json,.txt">
   <textarea id="paste" placeholder="Paste CSV here…"></textarea>
   <details><summary class="hint" style="cursor:pointer">Template columns</summary>
-    <pre class="tpl" id="tpl">title,category,price,units,growth,creators,videos,lives,commission,launched,region,url
-Pink Foldable Laptop Desk,Home Office,9.68,420,35%,18,40,2,8%,2026-10-02,GB,https://…</pre>
-    <button class="btn" id="copyTpl" style="margin-top:8px">Copy template</button>
+    <pre class="tpl" id="tpl">title,price,units,creators,videos,growth,commission,launched,url
+Pink Foldable Laptop Desk,9.68,420,18,40,35%,8%,2026-10-02,https://…</pre>
+    <button class="btn small" id="copyTpl" style="margin-top:8px">Copy template</button>
   </details>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn primary" id="doImport">Import</button>
@@ -235,12 +228,18 @@ const store = {
   set(k, v) { try { localStorage.setItem('gemfinder.' + k, JSON.stringify(v)) } catch {} }
 };
 const W_DEF = { organic: 45, lowcomp: 30, demand: 15, momentum: 10, fresh: 0, boost: 10 };
-const W_LABEL = { demand: 'Total orders', momentum: 'Momentum', lowcomp: 'Fewest creators', organic: 'Orders per creator', fresh: 'Freshness', boost: 'Trend boost' };
+const W_LABEL = { organic: 'Orders per creator', lowcomp: 'Fewest creators', demand: 'Total orders', momentum: 'Momentum', fresh: 'Freshness', boost: 'Trend boost' };
 const GEM_DEF = { maxC: 50, minRatio: 20 };
-const REGION_NAME = { ALL: 'All markets', US: 'United States', GB: 'United Kingdom', SG: 'Singapore', MY: 'Malaysia', PH: 'Philippines', ID: 'Indonesia', TH: 'Thailand', VN: 'Vietnam' };
+const TABS = [
+  ['all', 'All products', 'Every UK product on the daily lists, best gems first.'],
+  ['gems', '◆ Gems', 'Products with lots of orders from very few creators.'],
+  ['rising', 'Rising now', 'On today’s rising list.'],
+  ['check', 'Check creators', 'Not checked yet. Open one, add its creators and orders, and see if it’s a gem.'],
+  ['saved', '★ Shortlist', 'Products you starred.']
+];
 const st = {
-  sample: [], mine: store.get('mine', []), src: 'sample', region: store.get('region2', 'GB'),
-  weights: { ...W_DEF, ...store.get('weights2', {}) }, saved: new Set(store.get('saved', [])), shown: 40, scored: [],
+  sample: [], mine: store.get('mine', []), src: store.get('src', 'sample'), tab: store.get('tab', 'all'),
+  weights: { ...W_DEF, ...store.get('weights2', {}) }, saved: new Set(store.get('saved', [])), shown: 30, scored: [],
   manual: store.get('manual', {}), gem: { ...GEM_DEF, ...store.get('gem', {}) }
 };
 
@@ -261,9 +260,8 @@ function features(p) {
   const last = h.length ? h[h.length - 1][0] : p.asOf;
   let num = 0, den = 0;
   for (const [d, v] of h) { const w = Math.exp(-0.1 * Math.max(0, daysBetween(d, last))); num += v * w; den += w; }
-  const demand = den ? num / den : (p.units || 0);
   let trend = null;
-  if (h.length >= 3) {           // recency-weighted slope of log(units) per day
+  if (h.length >= 3) {
     let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
     for (const [d, v] of h) { const x = -daysBetween(d, last), y = Math.log1p(v), w = Math.exp(-0.1 * -x);
       sw += w; sx += w * x; sy += w * y; sxx += w * x * x; sxy += w * x * y; }
@@ -271,28 +269,26 @@ function features(p) {
   }
   const g = Number.isFinite(p.growth) ? p.growth : null;
   const trendFactor = Math.max(-1, Math.min(1, trend != null ? trend * 7 : (g != null ? g / 100 : 0)));
-  const creators = Math.max(1, p.creators || 0), videos = p.videos || 0, lives = p.lives || 0;
+  const creators = Math.max(1, p.creators || 0);
   const age = p.launched ? Math.max(0, daysBetween(p.launched, p.asOf || last)) : null;
-  return { demand, trend, trendFactor, growth: g, upc: (p.units || 0) / creators, upv: (p.units || 0) / Math.max(1, videos),
-    videoShare: videos + lives ? videos / (videos + lives) : .5, age };
+  return { demand: den ? num / den : (p.units || 0), trend, trendFactor, growth: g, upc: (p.units || 0) / creators,
+    upv: (p.units || 0) / Math.max(1, p.videos || 0), age };
 }
-/* UK lists carry rank and list type only (no units or creator counts), so they get their own signals:
-   demand = days on the best-seller list + today's position, momentum = days on the rising list + rank trend,
-   organic = share of days spent on the rising list, freshness = how recently it first appeared. */
+const key = p => (p.region || 'GB') + ':' + (p.id || p.title);
+/* Daily UK lists: rank and list type only. Creators/orders come from the user's gem check. */
 function scoreUK(pool) {
   const F = pool.map(features);
   const last = pool.reduce((m, p) => p.uk.lastSeen > m ? p.uk.lastSeen : m, '');
   const M = pool.map(p => st.manual[key(p)] || null);
-  // orders/creators typed in by the user; ranked only among products that have them
-  const ratio = M.map(m => m ? m.orders / Math.max(1, m.creators) : NaN), cre = M.map(m => m ? m.creators : NaN);
-  const pR = percentiles(ratio), pCr = percentiles(cre), pO = percentiles(M.map(m => m ? m.orders : NaN));
+  const ratio = M.map(m => m ? m.orders / Math.max(1, m.creators) : NaN);
+  const pR = percentiles(ratio), pCr = percentiles(M.map(m => m ? m.creators : NaN)), pO = percentiles(M.map(m => m ? m.orders : NaN));
   const dem = percentiles(pool.map(p => p.uk.best + (p.uk.onToday ? p.uk.latestPts / 10 : 0)));
   const mom = percentiles(pool.map((p, i) => p.uk.rising + (p.uk.onToday && p.uk.listToday === 'rising_now' ? 2 : 0) + 3 * (F[i].trend || 0)));
   const fr = percentiles(pool.map(p => -daysBetween(p.uk.firstSeen, last)));
   const w = st.weights, nKnown = M.filter(Boolean).length;
   return pool.map((p, i) => {
     const f = F[i], m = M[i];
-    if (m) { f.upc = ratio[i]; }
+    if (m) f.upc = ratio[i];
     const parts = {
       organic: m ? (nKnown > 1 ? .6 * pR[i] + .4 * Math.min(1, ratio[i] / (st.gem.minRatio * 3)) : Math.min(1, ratio[i] / (st.gem.minRatio * 3))) : null,
       lowcomp: m ? (nKnown > 1 ? .5 * (1 - pCr[i]) + .5 * Math.max(0, 1 - m.creators / (st.gem.maxC * 4)) : Math.max(0, 1 - m.creators / (st.gem.maxC * 4))) : null,
@@ -300,13 +296,30 @@ function scoreUK(pool) {
     };
     const ks = Object.keys(parts).filter(k => parts[k] != null), tot = ks.reduce((a, k) => a + w[k], 0) || 1;
     let base = ks.reduce((a, k) => a + w[k] * parts[k], 0) / tot;
-    if (!m) base *= .75;             // creators not checked yet: can't be a confirmed gem
-    if (!p.uk.onToday) base *= .7;   // dropped off today's list
+    if (!m) base *= .75;
+    if (!p.uk.onToday) base *= .7;
     const s = Math.max(0, Math.min(100, 100 * base * (1 + (w.boost / 100) * f.trendFactor)));
-    return { p, f, parts, s, pC: 0, pUpc: 0, uk: true, manual: m, newDays: daysBetween(p.uk.firstSeen, last) };
+    return { p, f, parts, s, uk: true, manual: m, newDays: daysBetween(p.uk.firstSeen, last) };
   });
 }
-/* A gem: the most orders from the fewest creators who tagged the product. */
+/* Imported data with units and creators. */
+function scoreMain(pool) {
+  const F = pool.map(features), P = k => percentiles(F.map(f => f[k]));
+  const pDem = P('demand'), pGrow = P('growth'), pTrend = P('trend'), pUpc = P('upc'), pUpv = P('upv'), pAge = P('age');
+  const pC = percentiles(pool.map(p => p.creators)), pTC = percentiles(pool.map(p => p.totalCreators ?? p.creators));
+  const w = st.weights, tot = w.demand + w.momentum + w.lowcomp + w.organic + w.fresh || 1;
+  return pool.map((p, i) => {
+    const f = F[i];
+    const parts = { demand: pDem[i], momentum: f.trend != null ? .6 * pGrow[i] + .4 * pTrend[i] : pGrow[i],
+      lowcomp: .7 * (1 - pC[i]) + .3 * (1 - pTC[i]), organic: .85 * pUpc[i] + .15 * pUpv[i], fresh: f.age == null ? .5 : 1 - pAge[i] };
+    const base = Object.keys(parts).reduce((a, k) => a + w[k] * parts[k], 0) / tot;
+    return { p, f, parts, s: Math.max(0, Math.min(100, 100 * base * (1 + (w.boost / 100) * f.trendFactor))) };
+  });
+}
+function score(pool) {
+  const uk = pool.filter(p => p.uk), rest = pool.filter(p => !p.uk);
+  return [...(uk.length ? scoreUK(uk) : []), ...(rest.length ? scoreMain(rest) : [])];
+}
 function gemNumbers(r) {
   if (r.uk) return r.manual ? { c: r.manual.creators, o: r.manual.orders } : null;
   return Number.isFinite(r.p.creators) && Number.isFinite(r.p.units) ? { c: r.p.creators, o: r.p.units } : null;
@@ -315,235 +328,109 @@ function isGem(r) {
   const g = gemNumbers(r); if (!g || g.o <= 0) return false;
   return g.c <= st.gem.maxC && g.o / Math.max(1, g.c) >= st.gem.minRatio;
 }
-function score(pool) {
-  const uk = pool.filter(p => p.uk), rest = pool.filter(p => !p.uk);
-  return [...(uk.length ? scoreUK(uk) : []), ...(rest.length ? scoreMain(rest) : [])];
-}
-function scoreMain(pool) {
-  const F = pool.map(features);
-  const P = k => percentiles(F.map(f => f[k]));
-  const pDem = P('demand'), pGrow = P('growth'), pTrend = P('trend'), pUpc = P('upc'), pUpv = P('upv');
-  const pC = percentiles(pool.map(p => p.creators)), pTC = percentiles(pool.map(p => p.totalCreators ?? p.creators));
-  const pAge = P('age');
-  const w = st.weights, tot = w.demand + w.momentum + w.lowcomp + w.organic + w.fresh || 1;
-  return pool.map((p, i) => {
-    const f = F[i];
-    const parts = {
-      demand: pDem[i],
-      momentum: f.trend != null ? .6 * pGrow[i] + .4 * pTrend[i] : pGrow[i],
-      lowcomp: .7 * (1 - pC[i]) + .3 * (1 - pTC[i]),
-      organic: .85 * pUpc[i] + .15 * pUpv[i],
-      fresh: f.age == null ? .5 : 1 - pAge[i]
-    };
-    const base = (w.demand * parts.demand + w.momentum * parts.momentum + w.lowcomp * parts.lowcomp + w.organic * parts.organic + w.fresh * parts.fresh) / tot;
-    const s = Math.max(0, Math.min(100, 100 * base * (1 + (w.boost / 100) * f.trendFactor)));
-    return { p, f, parts, s, pC: pC[i], pUpc: pUpc[i] };
-  });
-}
+const isRising = r => r.uk ? r.p.uk.listToday === 'rising_now' : ((r.f.growth ?? 0) >= 30 || r.f.trendFactor > .35);
+const needsCheck = r => !gemNumbers(r);
 function badges(r) {
   const b = [], p = r.p;
   if (isGem(r)) b.push(['b-gem', '◆ Gem']);
-  if (r.uk) {
-    if (!r.manual) b.push(['b-live', 'Check creators']);
-    if (p.uk.listToday === 'rising_now') b.push(['b-rise', 'Rising now']);
-    if (p.uk.best >= 3) b.push(['b-new', 'Steady best seller']);
-    if (r.newDays <= 3) b.push(['b-new', 'New this week']);
-    if (!p.uk.onToday) b.push(['b-sat', 'Dropped off today']);
-    return b;
-  }
-  if ((r.f.growth ?? 0) >= 30 || r.f.trendFactor > .35) b.push(['b-rise', 'Rising']);
-  if (r.f.age != null && r.f.age <= 60) b.push(['b-new', 'New listing']);
-  if ((p.lives || 0) > 2 * Math.max(1, p.videos || 0)) b.push(['b-live', 'Live-driven']);
-  if (r.pC >= .9) b.push(['b-sat', 'Saturated']);
+  if (needsCheck(r)) b.push(['b-check', 'Check creators']);
+  if (isRising(r)) b.push(['b-rise', 'Rising now']);
+  if (r.uk && r.newDays <= 3) b.push(['b-new', 'New this week']);
+  if (r.uk && !p.uk.onToday) b.push(['b-drop', 'Dropped off today']);
   return b;
 }
 
 /* ---------- format ---------- */
 const nf = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
 const fmt = v => v == null || !Number.isFinite(v) ? '–' : nf.format(v);
-const pct = v => v == null || !Number.isFinite(v) ? '–' : (v > 0 ? '+' : '') + Math.round(v) + '%';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const scoreColor = s => s >= 70 ? 'var(--gem)' : s >= 50 ? 'var(--accent)' : 'var(--muted)';
-function spark(hist, w = 90, h = 28) {
-  if (!hist || hist.length < 2) return `<svg width="${w}" height="${h}" aria-hidden="true"></svg>`;
-  const v = hist.map(x => x[1]), mx = Math.max(...v), mn = Math.min(...v), r = mx - mn || 1;
-  const pts = v.map((y, i) => [i / (v.length - 1) * (w - 4) + 2, h - 3 - (y - mn) / r * (h - 6)]);
-  const d = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
-  const e = pts[pts.length - 1], up = v[v.length - 1] >= v[0];
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${d} L${e[0]} ${h} L2 ${h}Z" fill="${up ? 'var(--good-soft)' : 'var(--bad-soft)'}"/><path d="${d}" fill="none" stroke="${up ? 'var(--good)' : 'var(--bad)'}" stroke-width="1.6"/><circle cx="${e[0]}" cy="${e[1]}" r="2.6" fill="${up ? 'var(--good)' : 'var(--bad)'}"/></svg>`;
-}
+const ringColor = s => s >= 70 ? 'var(--plum)' : s >= 45 ? 'var(--lav)' : 'var(--line)';
+const todayText = p => p.uk ? (p.uk.onToday ? (p.uk.listToday === 'rising_now' ? 'Rising #' : 'Best seller #') + (31 - p.uk.latestPts) : 'Not listed') : '–';
 
-/* ---------- UI ---------- */
-const data = () => st.src === 'mine' ? st.mine : st.sample;
-function renderRegions() {
-  const regs = [...new Set(data().map(p => p.region || 'ALL'))].sort();
-  const opts = regs.length > 1 ? ['ALL', ...regs] : regs.length ? regs : ['ALL'];
-  if (!opts.includes(st.region)) st.region = opts.includes('GB') ? 'GB' : opts.includes('US') ? 'US' : opts[0];
-  $('#regions').innerHTML = opts.map(r => `<button class="chip" aria-pressed="${r === st.region}" data-r="${r}">${esc(REGION_NAME[r] || r)}</button>`).join('');
-}
-function renderWeights() {
-  $('#weights').innerHTML = Object.keys(W_DEF).map(k => `<div class="field"><label for="w-${k}">${W_LABEL[k]} <output>${st.weights[k]}</output></label><input type="range" id="w-${k}" data-w="${k}" min="0" max="${k === 'boost' ? 60 : 50}" step="1" value="${st.weights[k]}"></div>`).join('') +
-    '<p class="hint">Trend boost multiplies the score up for rising products and down for falling ones.</p>';
-}
-function renderCats(pool) {
-  const cur = $('#cat').value, cats = [...new Set(pool.map(p => p.topCategory || p.category).filter(Boolean))].sort();
-  $('#cat').innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('');
-}
-function filtersOut() {
-  $('#maxCreatorsOut').textContent = +$('#maxCreators').value >= 1000 ? 'any' : $('#maxCreators').value;
-  $('#minUnitsOut').textContent = $('#minUnits').value;
-  $('#minGrowthOut').textContent = +$('#minGrowth').value <= -100 ? 'any' : $('#minGrowth').value + '%';
-  $('#gemMaxOut').textContent = '≤ ' + $('#gemMax').value; $('#gemRatioOut').textContent = '≥ ' + $('#gemRatio').value;
-}
-function compute() {
-  const pool = data().filter(p => st.region === 'ALL' || (p.region || 'ALL') === st.region);
-  renderCats(pool);
-  st.scored = score(pool);
-  render();
-}
+/* ---------- render ---------- */
+const data = () => st.src === 'mine' && st.mine.length ? st.mine : st.sample;
+function compute() { st.scored = score(data()); render(); }
 function render() {
-  filtersOut();
-  const q = $('#q').value.trim().toLowerCase(), cat = $('#cat').value, maxC = +$('#maxCreators').value, minU = +$('#minUnits').value,
-    minG = +$('#minGrowth').value, hideSat = $('#hideSat').checked, onlySaved = $('#onlySaved').checked;
-  let rows = st.scored.filter(r => {
-    const p = r.p;
-    if (q && !(p.title + ' ' + p.category + ' ' + (p.shop || '')).toLowerCase().includes(q)) return false;
-    if (cat && (p.topCategory || p.category) !== cat) return false;
-    if (!r.uk) {
-      if (maxC < 1000 && (p.creators || 0) > maxC) return false;
-      if ((p.units || 0) < minU) return false;
-      if (minG > -100 && (r.f.growth ?? -999) < minG) return false;
-    }
-    if (hideSat && r.pC >= .9) return false;
-    if (onlySaved && !st.saved.has(key(p))) return false;
-    if ($('#gemsOnly').checked && !isGem(r)) return false;
-    return true;
-  });
-  const sorters = { score: (a, b) => b.s - a.s, upc: (a, b) => b.f.upc - a.f.upc, units: (a, b) => (b.p.units || 0) - (a.p.units || 0),
-    growth: (a, b) => (b.f.growth ?? -1e9) - (a.f.growth ?? -1e9), creators: (a, b) => (a.p.creators || 0) - (b.p.creators || 0),
-    fresh: (a, b) => (a.f.age ?? 1e9) - (b.f.age ?? 1e9) };
-  rows.sort(sorters[$('#sort').value]);
-  const gems = rows.filter(isGem).length;
-  const cs = rows.map(r => r.p.creators || 0).sort((a, b) => a - b);
-  $('#sCount').textContent = rows.length; $('#sGems').textContent = gems;
-  $('#sMedC').textContent = cs.length ? fmt(cs[cs.length >> 1]) : '–';
-  $('#sTop').textContent = rows.length ? Math.round(Math.max(...rows.map(r => r.s))) : '–';
-  const ukMode = rows.length > 0 && rows.every(r => r.uk);
-  $('#sMedC').nextElementSibling.textContent = ukMode ? 'creators checked' : 'median creators';
-  if (ukMode) $('#sMedC').textContent = rows.filter(r => r.manual).length + ' / ' + rows.length;
-  const dates = data().map(p => p.asOf).filter(Boolean).sort();
-  $('#asOf').textContent = dates.length ? `Data as of ${dates[dates.length - 1]}` : '';
+  $('#gemMaxOut').textContent = st.gem.maxC + ' creators'; $('#gemRatioOut').textContent = st.gem.minRatio + ' orders per creator';
+  const q = $('#q').value.trim().toLowerCase(), hideDropped = $('#hideDropped').checked;
+  const base = st.scored.filter(r => (!q || (r.p.title + ' ' + (r.p.category || '')).toLowerCase().includes(q)) && !(hideDropped && r.uk && !r.p.uk.onToday));
+  const inTab = { all: () => true, gems: isGem, rising: isRising, check: needsCheck, saved: r => st.saved.has(key(r.p)) };
+  $('#tabs').innerHTML = TABS.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${st.tab === id}">${label}<span class="count num">${base.filter(inTab[id]).length}</span></button>`).join('');
+  $('#tabHelp').textContent = TABS.find(t => t[0] === st.tab)[2];
+  let rows = base.filter(inTab[st.tab]);
+  const S = { score: (a, b) => b.s - a.s, upc: (a, b) => (gemNumbers(b) ? b.f.upc : -1) - (gemNumbers(a) ? a.f.upc : -1),
+    creators: (a, b) => (gemNumbers(a)?.c ?? 1e9) - (gemNumbers(b)?.c ?? 1e9),
+    today: (a, b) => ((b.p.uk?.onToday ? b.p.uk.latestPts : 0) - (a.p.uk?.onToday ? a.p.uk.latestPts : 0)),
+    new: (a, b) => (a.newDays ?? a.f.age ?? 1e9) - (b.newDays ?? b.f.age ?? 1e9),
+    commission: (a, b) => (b.p.commission ?? -1) - (a.p.commission ?? -1), price: (a, b) => (a.p.price ?? 1e9) - (b.p.price ?? 1e9) };
+  rows.sort(S[$('#sort').value]);
   const n = $('#notice');
-  const ukDates = data().filter(p => p.uk).map(p => p.uk.lastSeen).sort(), ukFirst = data().filter(p => p.uk).map(p => p.uk.firstSeen).sort()[0];
-  if (st.src === 'sample' && st.region === 'GB') { n.hidden = false; n.innerHTML = `<b>UK data.</b> Daily TikTok Shop UK lists from TokMetrics (@tikshop.uk), ${ukFirst} to ${ukDates[ukDates.length - 1]}: 15 rising products and 15 best sellers each day. This source has no creator counts, so products start ranked by how they move on those lists and are marked <b>Check creators</b>. Open a product, type in how many creators have tagged it and how many it has sold, and it is scored as a gem or not straight away.`; }
-  else if (st.src === 'sample') { n.hidden = false; n.innerHTML = '<b>Sample data.</b> UK lists are from TokMetrics (19–28 Nov). Other markets are public FastMoss rankings from 3 Aug – 7 Sep 2026. Import your own export for more products.'; }
-  else if (!st.mine.length) { n.hidden = false; n.innerHTML = '<b>No data imported yet.</b> Use “Import data” to add a CSV or JSON export.'; }
+  if (!data().length) { n.hidden = false; n.innerHTML = '<b>No products yet.</b> Use Import data to add some.'; }
+  else if (st.tab === 'gems' && !rows.length) { n.hidden = false; n.innerHTML = '<b>No gems yet.</b> Go to <b>Check creators</b>, open a product and add how many creators have tagged it and how many it has sold. Gems appear here.'; }
   else n.hidden = true;
-  // wildcards: ~10% exploration from ranks below the top 20 with few creators
-  const ranked = [...rows].sort((a, b) => b.s - a.s), pool = ranked.slice(20).filter(r => r.pC < .4 && (r.f.trendFactor >= 0));
-  const k = Math.max(0, Math.min(3, Math.round(rows.length * .1)));
-  const wild = pool.filter((_, i) => i % Math.max(1, Math.floor(pool.length / Math.max(1, k))) === 0).slice(0, k);
-  $('#wild').hidden = !wild.length;
-  $('#wildList').innerHTML = wild.map(r => `<li><button data-k="${esc(key(r.p))}">${esc(r.p.title.slice(0, 80))}</button> <span class="hint num">· ${r.uk ? `${r.p.uk.daysOn} days listed · first seen ${r.p.uk.firstSeen}` : `${fmt(r.p.creators)} creators · ${fmt(r.p.units)}/day`}</span></li>`).join('');
+  $('#srcToggle').hidden = !st.mine.length;
+  $('#srcToggle').textContent = st.src === 'mine' ? 'Show UK daily lists' : 'Show my imported data';
+  const dates = st.sample.filter(p => p.uk).map(p => p.uk.lastSeen).sort(), first = st.sample.filter(p => p.uk).map(p => p.uk.firstSeen).sort()[0];
+  $('#sourceNote').textContent = dates.length ? `UK products come from the daily TikTok Shop UK lists published by TokMetrics (@tikshop.uk), ${first} to ${dates[dates.length - 1]}: 15 rising products and 15 best sellers each day. Prices are a guide; check the live listing.` : '';
   const list = $('#list');
-  if (!rows.length) { list.innerHTML = '<div class="empty">No products match these filters. Try raising “Max creators” or lowering “Min units / day”.</div>'; $('#more').hidden = true; return; }
-  list.innerHTML = rows.slice(0, st.shown).map(r => rowHTML(r)).join('');
+  if (!rows.length) { list.innerHTML = st.tab === 'gems' ? '' : '<div class="empty">Nothing here yet. Try another tab or clear the search.</div>'; $('#more').hidden = true; return; }
+  list.innerHTML = rows.slice(0, st.shown).map(cardHTML).join('');
   $('#more').hidden = rows.length <= st.shown;
-  $('#more').textContent = `Show more (${rows.length - st.shown} left)`;
+  $('#more').textContent = `Show ${Math.min(30, rows.length - st.shown)} more`;
 }
-const key = p => (p.region || 'ALL') + ':' + (p.id || p.title);
-function rowHTML(r) {
-  const p = r.p, g = r.f.growth, saved = st.saved.has(key(p));
-  return `<article class="row" data-k="${esc(key(p))}" tabindex="0">
-    <div class="score" style="--p:${r.s.toFixed(0)};--c:${scoreColor(r.s)}"><i class="num">${Math.round(r.s)}</i></div>
-    <div class="info">${p.img ? `<img class="thumb" src="${esc(p.img)}" alt="" loading="lazy">` : ''}<div class="txt"><h3 title="${esc(p.title)}">${esc(p.title)}</h3>
-      <div class="meta">${p.category || p.topCategory ? `<span>${esc(p.category || p.topCategory)}</span>` : ''}<span>${esc(p.priceText || (p.price != null ? p.price : ''))}</span>${st.region === 'ALL' ? `<span>${esc(p.region)}</span>` : ''}${p.commission != null ? `<span>${p.commission}% commission</span>` : ''}</div>
-      <div class="badges">${badges(r).map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div></div></div>
-    ${r.uk ? `<div class="metrics">
-      <div><small>Creators</small><span class="v">${r.manual ? fmt(r.manual.creators) : '?'}</span></div>
-      <div><small>Per creator</small><span class="v">${r.manual ? fmt(r.manual.orders / Math.max(1, r.manual.creators)) : '?'}</span></div>
-      <div><small>Today</small><span class="v">${p.uk.onToday ? (p.uk.listToday === 'rising_now' ? 'Rising #' : 'Best #') + (31 - p.uk.latestPts) : '–'}</span></div>
-      <div><small>Commission</small><span class="v">${p.commission != null ? p.commission + '%' : '–'}</span></div>
-      ${spark(p.hist)}
+function cardHTML(r) {
+  const p = r.p, g = gemNumbers(r), saved = st.saved.has(key(p));
+  return `<article class="card" data-k="${esc(key(p))}" tabindex="0" role="button" aria-label="${esc(p.title)}">
+    ${p.img ? `<img class="pic" src="${esc(p.img)}" alt="" loading="lazy">` : '<div class="nopic"></div>'}
+    <div class="info"><h3>${esc(p.title)}</h3>
+      <div class="meta">${p.priceText ? `<b>${esc(p.priceText)}</b>` : ''}${p.commission != null ? `<span>${p.commission}% commission</span>` : ''}${p.uk ? `<span>${todayText(p)}</span>` : ''}</div>
+      <div class="badges">${badges(r).map(b => `<span class="badge ${b[0]}">${b[1]}</span>`).join('')}</div></div>
+    <div class="side">
+      <div class="stats num">
+        <div><small>Creators</small><span>${g ? fmt(g.c) : '?'}</span></div>
+        <div><small>Orders</small><span>${g ? fmt(g.o) : '?'}</span></div>
+        <div><small>Per creator</small><span>${g ? fmt(g.o / Math.max(1, g.c)) : '?'}</span></div>
+      </div>
+      <div class="ring" style="--p:${r.s.toFixed(0)};--c:${ringColor(r.s)}" title="Gem score"><i class="num">${Math.round(r.s)}</i></div>
       <button class="star" data-star="${esc(key(p))}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from' : 'Add to'} shortlist">${saved ? '★' : '☆'}</button>
-    </div></article>` : ''}${r.uk ? '' : `<div class="metrics">
-      <div><small>Units/day</small><span class="v">${fmt(p.units)}</span></div>
-      <div><small>Growth</small><span class="v ${g > 0 ? 'up' : g < 0 ? 'down' : ''}">${pct(g)}</span></div>
-      <div><small>Creators</small><span class="v">${fmt(p.creators)}</span></div>
-      <div><small>Per creator</small><span class="v">${fmt(r.f.upc)}</span></div>
-      ${spark(p.hist)}
-      <button class="star" data-star="${esc(key(p))}" aria-pressed="${saved}" aria-label="${saved ? 'Remove from' : 'Add to'} shortlist">${saved ? '★' : '☆'}</button>
-    </div></article>`}`;
+    </div></article>`;
+}
+function chartSVG(p) {
+  const h = p.hist || []; if (h.length < 2) return '<p class="hint">Only one day of data so far, so there is no trend line yet.</p>';
+  const Wd = 600, Ht = 140, pad = 28, v = h.map(x => x[1]), mx = Math.max(...v) * 1.1 || 1;
+  const X = i => pad + i / (h.length - 1) * (Wd - pad - 8), Y = y => Ht - 20 - y / mx * (Ht - 34);
+  const d = v.map((y, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(y).toFixed(1)).join('');
+  const grid = [0, .5, 1].map(t => `<line x1="${pad}" x2="${Wd - 8}" y1="${Y(mx / 1.1 * t)}" y2="${Y(mx / 1.1 * t)}" stroke="var(--line)"/><text x="${pad - 4}" y="${Y(mx / 1.1 * t) + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${fmt(mx / 1.1 * t)}</text>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="${p.uk ? 'List position' : 'Units sold'} by day">${grid}<path d="${d} L${X(v.length - 1)} ${Y(0)} L${X(0)} ${Y(0)}Z" fill="var(--lav-soft)"/><path d="${d}" fill="none" stroke="var(--plum)" stroke-width="2"/>${v.map((y, i) => `<circle cx="${X(i)}" cy="${Y(y)}" r="2.6" fill="var(--plum)"/>`).join('')}<text x="${pad}" y="${Ht - 4}" font-size="10" fill="var(--muted)">${h[0][0]}</text><text x="${Wd - 8}" y="${Ht - 4}" font-size="10" text-anchor="end" fill="var(--muted)">${h[h.length - 1][0]}</text></svg>`;
 }
 function openDetail(k) {
   const r = st.scored.find(x => key(x.p) === k); if (!r) return;
-  const p = r.p, f = r.f;
-  const why = [];
-  const gn = gemNumbers(r);
-  if (isGem(r)) why.push(`it’s a gem: ${fmt(gn.o / Math.max(1, gn.c))} orders per creator from only ${fmt(gn.c)} creator${gn.c === 1 ? '' : 's'}`);
-  if (r.uk) {
-    if (p.uk.listToday === 'rising_now') why.push(`it is #${31 - p.uk.latestPts} on today's rising list`);
-    else if (p.uk.onToday) why.push(`it is #${31 - p.uk.latestPts} on today's best-seller list`);
-    else why.push('it dropped off today\'s lists');
-    why.push(`it has been on the lists for ${p.uk.daysOn} day${p.uk.daysOn === 1 ? '' : 's'} (${p.uk.rising} as rising)`);
-    if (r.newDays <= 3) why.push('it only appeared this week');
-  } else {
-  if (r.parts.lowcomp > .7) why.push(`only ${fmt(p.creators)} creator${p.creators === 1 ? " is" : "s are"} on it`);
-  if (r.parts.organic > .7) why.push(`each creator moves about ${fmt(f.upc)} units a day`);
-  if (r.parts.momentum > .7) why.push('sales are climbing');
-  if (r.parts.demand > .7) why.push('demand is strong');
-  if (r.pC >= .9) why.push('but it is already crowded with creators');
-  }
-  const chart = (() => {
-    const h = p.hist || []; if (h.length < 2) return '<p class="hint">Only one snapshot for this product, so there is no trend line yet.</p>';
-    const Wd = 600, Ht = 150, pad = 28, v = h.map(x => x[1]), mx = Math.max(...v) * 1.1 || 1;
-    const X = i => pad + i / (h.length - 1) * (Wd - pad - 8), Y = y => Ht - 20 - y / mx * (Ht - 34);
-    const d = v.map((y, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(y).toFixed(1)).join('');
-    const grid = [0, .5, 1].map(t => `<line x1="${pad}" x2="${Wd - 8}" y1="${Y(mx / 1.1 * t)}" y2="${Y(mx / 1.1 * t)}" stroke="var(--line)"/><text x="${pad - 4}" y="${Y(mx / 1.1 * t) + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${fmt(mx / 1.1 * t)}</text>`).join('');
-    return `<svg class="chart" viewBox="0 0 ${Wd} ${Ht}" role="img" aria-label="Units sold per day by snapshot">${grid}<path d="${d} L${X(v.length - 1)} ${Y(0)} L${X(0)} ${Y(0)}Z" fill="var(--accent-soft)"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2"/>${v.map((y, i) => `<circle cx="${X(i)}" cy="${Y(y)}" r="2.5" fill="var(--accent)"/>`).join('')}<text x="${pad}" y="${Ht - 4}" font-size="10" fill="var(--muted)">${h[0][0]}</text><text x="${Wd - 8}" y="${Ht - 4}" font-size="10" text-anchor="end" fill="var(--muted)">${h[h.length - 1][0]}</text></svg>`;
-  })();
-  $('#detailBody').innerHTML = `<header><div><h2>${esc(p.title)}</h2><p class="hint">${[p.shop, p.category, REGION_NAME[p.region] || p.region].filter(Boolean).map(esc).join(' · ')}</p></div><button class="x" data-close aria-label="Close">✕</button></header>
-    ${p.img ? `<a href="${esc(p.img)}" target="_blank" rel="noopener"><img class="pic" src="${esc(p.img)}" alt="${esc(p.title)}"></a>` : ''}
-    <p class="why">Score <b class="num">${Math.round(r.s)}</b>${why.length ? ': ' + why.join(', ') + '.' : '.'}</p>
-    <div class="parts">${['demand', 'momentum', 'lowcomp', 'organic', 'fresh'].filter(k2 => r.parts[k2] != null).map(k2 => `<div class="part"><span>${W_LABEL[k2]}</span><div class="track"><div class="fill" style="width:${(r.parts[k2] * 100).toFixed(0)}%"></div></div><span class="num">${Math.round(r.parts[k2] * 100)}</span></div>`).join('')}</div>
-    ${chart}
-    ${r.uk ? `<div class="kv">
-      <div><small>Price (guide)</small><b class="num">${esc(p.priceText || '–')}</b></div>
-      <div><small>Commission</small><b class="num">${p.commission != null ? p.commission + '%' : '–'}</b></div>
-      <div><small>Today</small><b class="num">${p.uk.onToday ? (p.uk.listToday === 'rising_now' ? 'Rising #' : 'Best seller #') + (31 - p.uk.latestPts) : 'Not listed'}</b></div>
-      <div><small>Days listed</small><b class="num">${p.uk.daysOn}</b></div>
-      <div><small>Days rising</small><b class="num">${p.uk.rising}</b></div>
-      <div><small>First seen</small><b class="num">${esc(p.uk.firstSeen)}</b></div>
-    </div>
-    <form class="manual" data-k="${esc(key(p))}">
-      <b>${r.manual ? 'Gem check' : 'Check if it’s a gem'}</b>
-      <p class="hint">Open the product on TikTok Shop and type in how many creators have tagged it and how many it has sold. ${r.manual ? `Saved ${esc(r.manual.at)}: ${fmt(r.manual.orders / Math.max(1, r.manual.creators))} orders per creator${isGem(r) ? ', <b>it’s a gem</b>' : ''}.` : ''}</p>
+  const p = r.p, g = gemNumbers(r), gem = isGem(r);
+  const verdict = g ? `<div class="verdict ${gem ? 'yes' : 'no'}">${gem ? `<b style="color:inherit">◆ It’s a gem.</b> ${fmt(g.o / Math.max(1, g.c))} orders per creator from only ${fmt(g.c)} creator${g.c === 1 ? '' : 's'}.` : `Not a gem with your rules: ${fmt(g.c)} creators and ${fmt(g.o / Math.max(1, g.c))} orders per creator (needs ${st.gem.maxC} or fewer creators and ${st.gem.minRatio}+ per creator).`}</div>` : '';
+  const form = r.uk ? `<form class="gemcheck" data-k="${esc(k)}">
+      <b>${r.manual ? 'Update the gem check' : 'Is it a gem? Check in 30 seconds'}</b>
+      <p class="hint" style="color:var(--fg)">Open it on TikTok Shop, then type how many creators have tagged it and how many it has sold.</p>
       <div class="mrow">
         <label>Creators who tagged it<input type="number" name="c" min="0" inputmode="numeric" value="${r.manual ? r.manual.creators : ''}"></label>
         <label>Orders (sold)<input type="number" name="o" min="0" inputmode="numeric" value="${r.manual ? r.manual.orders : ''}"></label>
-        <button class="btn primary">Save</button>
-      </div>
-    </form>
-    <p class="hint">Chart shows list position each day (higher is better).</p>` : ''}${r.uk ? '' : `<div class="kv">
-      <div><small>Price</small><b class="num">${esc(p.priceText || p.price || '–')}</b></div>
-      <div><small>Units / day</small><b class="num">${fmt(p.units)}</b></div>
-      <div><small>Daily GMV</small><b class="num">${fmt(p.gmv)} ${esc(p.currency || '')}</b></div>
-      <div><small>Orders per creator</small><b class="num">${fmt(f.upc)}</b></div>
-      <div><small>Creators today</small><b class="num">${fmt(p.creators)}</b></div>
-      <div><small>Creators all-time</small><b class="num">${fmt(p.totalCreators)}</b></div>
-      <div><small>Videos / lives</small><b class="num">${fmt(p.videos)} / ${fmt(p.lives)}</b></div>
-      <div><small>Commission</small><b class="num">${p.commission != null ? p.commission + '%' : '–'}</b></div>
-      <div><small>Listed</small><b class="num">${esc(p.launched || '–')}</b></div>
-      <div><small>Units all-time</small><b class="num">${fmt(p.totalUnits)}</b></div>
-    </div>`}
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${p.url ? `<a class="btn primary" href="${esc(p.url)}" target="_blank" rel="noopener">Open on TikTok Shop</a>` : ''}<button class="btn" data-star="${esc(key(p))}">${st.saved.has(key(p)) ? 'Remove from shortlist' : 'Add to shortlist'}</button></div>`;
-  $('#detail').showModal();
+        <button class="btn primary">Check</button>
+      </div>${r.manual ? `<p class="hint">Last checked ${esc(r.manual.at)}.</p>` : ''}
+    </form>` : '';
+  $('#detailBody').innerHTML = `<div class="dhead">${p.img ? `<img src="${esc(p.img)}" alt="">` : '<div class="nopic"></div>'}<div><h2>${esc(p.title)}</h2><p class="hint" style="margin-top:4px">${[p.priceText, p.commission != null ? p.commission + '% commission' : '', todayText(p) !== '–' ? todayText(p) : ''].filter(Boolean).map(esc).join(' · ')}</p></div><button class="x" data-close aria-label="Close">✕</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${p.url ? `<a class="btn primary" href="${esc(p.url)}" target="_blank" rel="noopener">Open on TikTok Shop ↗</a>` : ''}<button class="btn" data-star="${esc(k)}">${st.saved.has(k) ? '★ On your shortlist' : '☆ Add to shortlist'}</button></div>
+    ${verdict}${form}
+    <div class="parts">${['organic', 'lowcomp', 'demand', 'momentum'].filter(x => r.parts[x] != null).map(x => `<div class="part"><span>${W_LABEL[x]}</span><div class="track"><div class="fill" style="width:${(r.parts[x] * 100).toFixed(0)}%"></div></div><span class="num">${Math.round(r.parts[x] * 100)}</span></div>`).join('')}</div>
+    ${chartSVG(p)}${r.uk ? '<p class="hint">Position on the daily lists (higher is better).</p>' : ''}
+    <div class="kv num">${r.uk ? `
+      <div><small>Gem score</small><b>${Math.round(r.s)}</b></div><div><small>Days on the lists</small><b>${p.uk.daysOn}</b></div><div><small>First seen</small><b>${esc(p.uk.firstSeen)}</b></div>` : `
+      <div><small>Gem score</small><b>${Math.round(r.s)}</b></div><div><small>Videos / lives</small><b>${fmt(p.videos)} / ${fmt(p.lives)}</b></div><div><small>Listed</small><b>${esc(p.launched || '–')}</b></div>`}</div>`;
+  if (!$('#detail').open) $('#detail').showModal();
 }
 
 /* ---------- import ---------- */
 function parseCSV(text) {
   const rows = []; let row = [], cur = '', q = false;
-  const delim = (text.split('\n')[0].match(/\t/g) || []).length > (text.split('\n')[0].match(/,/g) || []).length ? '\t' : ',';
+  const h0 = text.split('\n')[0], delim = (h0.match(/\t/g) || []).length > (h0.match(/,/g) || []).length ? '\t' : ',';
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++ } else q = false } else cur += c; }
@@ -556,87 +443,80 @@ function parseCSV(text) {
   return rows.map(r => Object.fromEntries(head.map((h, i) => [h, r[i]])));
 }
 const ALIAS = {
-  title: ['title', 'product', 'productname', 'name', 'item', 'productitle'], category: ['category', 'categoryname', 'subcategory'],
-  topCategory: ['topcategory', 'maincategory', 'industry'], price: ['price', 'realprice', 'unitprice', 'avgprice', 'saleprice'],
-  units: ['units', 'unitsday', 'sold', 'unitssold', 'sales', 'dailysales', 'soldcount', 'itemssold', 'salesvolume', 'volume'],
-  gmv: ['gmv', 'revenue', 'saleamount', 'salesamount', 'dailygmv'], growth: ['growth', 'growthrate', 'salesgrowth', 'soldcountincrate', 'change', 'growthpct'],
-  creators: ['creators', 'affiliates', 'influencers', 'authorcount', 'creatorcount', 'kols', 'taggedcreators', 'relatedcreators'],
-  totalCreators: ['totalcreators', 'totalauthorcount', 'alltimecreators'], videos: ['videos', 'videocount', 'awemecount', 'posts', 'relatedvideos'],
-  lives: ['lives', 'livecount', 'livestreams', 'relatedlives'], commission: ['commission', 'commissionrate'],
-  launched: ['launched', 'launchdate', 'launchtime', 'listed', 'created', 'ctime', 'listeddate'], url: ['url', 'link', 'producturl', 'detailurl'],
-  region: ['region', 'country', 'market'], shop: ['shop', 'shopname', 'seller', 'store'], totalUnits: ['totalunits', 'totalsold', 'totalsoldcount'], asOf: ['date', 'asof', 'snapshot']
+  title: ['title', 'product', 'productname', 'name', 'item'], category: ['category', 'categoryname'], price: ['price', 'realprice', 'unitprice', 'avgprice'],
+  units: ['units', 'orders', 'sold', 'unitssold', 'sales', 'dailysales', 'soldcount', 'itemssold', 'salesvolume'], gmv: ['gmv', 'revenue', 'saleamount'],
+  growth: ['growth', 'growthrate', 'salesgrowth', 'soldcountincrate'], creators: ['creators', 'affiliates', 'influencers', 'authorcount', 'creatorcount', 'taggedcreators', 'relatedcreators'],
+  totalCreators: ['totalcreators', 'totalauthorcount'], videos: ['videos', 'videocount', 'awemecount', 'relatedvideos'], lives: ['lives', 'livecount'],
+  commission: ['commission', 'commissionrate'], launched: ['launched', 'launchdate', 'launchtime', 'listed', 'created'], url: ['url', 'link', 'producturl', 'detailurl'], asOf: ['date', 'asof', 'snapshot']
 };
-const NUMERIC = new Set(['price', 'units', 'gmv', 'growth', 'creators', 'totalCreators', 'videos', 'lives', 'commission', 'totalUnits']);
+const NUMERIC = new Set(['price', 'units', 'gmv', 'growth', 'creators', 'totalCreators', 'videos', 'lives', 'commission']);
 function toNum(v) {
   if (v == null) return null; if (typeof v === 'number') return v;
-  let s = String(v).trim().toLowerCase().replace(/[£$€,\s%]|rp|usd|gbp/g, ''); if (!s) return null;
+  let s = String(v).trim().toLowerCase().replace(/[£$€,\s%]|gbp/g, ''); if (!s) return null;
   let m = 1; if (/k$/.test(s)) { m = 1e3; s = s.slice(0, -1) } else if (/m$/.test(s)) { m = 1e6; s = s.slice(0, -1) }
-  const r = s.split('-')[0] === '' ? s : s.split('-')[0]; const n = parseFloat(r) * m; return Number.isFinite(n) ? n : null;
+  const n = parseFloat(s.split('-')[0] || s) * m; return Number.isFinite(n) ? n : null;
 }
 function normalise(raw) {
   const today = new Date().toISOString().slice(0, 10);
   return raw.map((o, i) => {
-    const m = {}; const keys = Object.keys(o);
-    for (const [f, al] of Object.entries(ALIAS)) {
-      const k = keys.find(k2 => al.includes(k2.toLowerCase().replace(/[^a-z]/g, '')));
-      if (k != null) m[f] = NUMERIC.has(f) ? toNum(o[k]) : String(o[k] ?? '').trim();
-    }
+    const m = {}, keys = Object.keys(o);
+    for (const [f, al] of Object.entries(ALIAS)) { const k = keys.find(k2 => al.includes(k2.toLowerCase().replace(/[^a-z]/g, ''))); if (k != null) m[f] = NUMERIC.has(f) ? toNum(o[k]) : String(o[k] ?? '').trim(); }
     if (!m.title) return null;
-    m.id = m.id || 'imp' + i; m.region = (m.region || 'GB').toUpperCase().slice(0, 2); m.asOf = m.asOf || today;
-    m.priceText = m.price != null ? String(m.price) : ''; m.launched = m.launched ? m.launched.slice(0, 10) : '';
+    m.id = 'imp' + i + '-' + m.title.slice(0, 20); m.region = 'GB'; m.asOf = m.asOf || today;
+    m.priceText = m.price != null ? '£' + m.price.toFixed(2) : ''; m.launched = m.launched ? m.launched.slice(0, 10) : '';
     m.hist = m.units != null ? [[m.asOf, m.units]] : []; return m;
   }).filter(Boolean);
 }
 async function doImport() {
-  const msg = $('#importMsg'); let text = $('#paste').value.trim();
-  const f = $('#file').files[0]; if (f) text = await f.text();
+  const msg = $('#importMsg'); let text = $('#paste').value.trim(); const f = $('#file').files[0]; if (f) text = await f.text();
   if (!text) { msg.textContent = 'Choose a file or paste some rows first.'; return; }
   let raw;
-  try { raw = text.startsWith('[') || text.startsWith('{') ? (j => Array.isArray(j) ? j : (j.rank_list || j.data || j.list || []))(JSON.parse(text)) : parseCSV(text); }
+  try { raw = text.startsWith('[') || text.startsWith('{') ? (j => Array.isArray(j) ? j : (j.rank_list || j.data || j.list || j.products || []))(JSON.parse(text)) : parseCSV(text); }
   catch { msg.textContent = 'That file could not be read. Check it is a CSV with a header row, or a JSON array.'; return; }
   const rows = normalise(raw);
   if (!rows.length) { msg.textContent = 'No rows had a product title column. Copy the template to see the expected column names.'; return; }
-  // merge with previous imports: same product + new date extends its history
-  const byKey = new Map(st.mine.map(p => [p.region + ':' + p.title.toLowerCase(), p]));
-  for (const r of rows) { const k = r.region + ':' + r.title.toLowerCase(), old = byKey.get(k);
-    if (old) { const hist = [...(old.hist || []).filter(h => h[0] !== r.asOf), ...r.hist].sort((a, b) => a[0] < b[0] ? -1 : 1); byKey.set(k, { ...old, ...r, hist }); }
+  const byKey = new Map(st.mine.map(p => [p.title.toLowerCase(), p]));
+  for (const r of rows) { const k = r.title.toLowerCase(), old = byKey.get(k);
+    if (old) { const hist = [...(old.hist || []).filter(h => h[0] !== r.asOf), ...r.hist].sort((a, b) => a[0] < b[0] ? -1 : 1); byKey.set(k, { ...old, ...r, id: old.id, hist }); }
     else byKey.set(k, r); }
   st.mine = [...byKey.values()]; store.set('mine', st.mine);
-  msg.textContent = `Imported ${rows.length} products. You now have ${st.mine.length} in My data.`;
-  setSrc('mine');
+  msg.textContent = `Imported ${rows.length} products. You now have ${st.mine.length} in your data.`;
+  st.src = 'mine'; store.set('src', 'mine'); st.shown = 30; compute();
 }
 
 /* ---------- events ---------- */
-function setSrc(s) { st.src = s; $('#srcSample').setAttribute('aria-pressed', s === 'sample'); $('#srcMine').setAttribute('aria-pressed', s === 'mine'); st.shown = 40; renderRegions(); compute(); }
-$('#srcSample').onclick = () => setSrc('sample'); $('#srcMine').onclick = () => setSrc('mine');
-$('#regions').onclick = e => { const b = e.target.closest('[data-r]'); if (!b) return; st.region = b.dataset.r; store.set('region2', st.region); st.shown = 40; renderRegions(); compute(); };
-['#q', '#cat', '#maxCreators', '#minUnits', '#minGrowth', '#hideSat', '#onlySaved', '#gemsOnly', '#sort'].forEach(s => $(s).addEventListener('input', () => { st.shown = 40; render(); }));
+function renderWeights() {
+  $('#weights').innerHTML = Object.keys(W_DEF).map(k => `<div class="field"><label for="w-${k}">${W_LABEL[k]} <output>${st.weights[k]}</output></label><input type="range" id="w-${k}" data-w="${k}" min="0" max="60" step="1" value="${st.weights[k]}"></div>`).join('');
+}
+$('#tabs').addEventListener('click', e => { const t = e.target.closest('[data-tab]'); if (!t) return; st.tab = t.dataset.tab; store.set('tab', st.tab); st.shown = 30; render(); });
+['#q', '#sort', '#hideDropped'].forEach(s => $(s).addEventListener('input', () => { st.shown = 30; render(); }));
 $('#weights').addEventListener('input', e => { const k = e.target.dataset.w; if (!k) return; st.weights[k] = +e.target.value; e.target.previousElementSibling.querySelector('output').textContent = e.target.value; store.set('weights2', st.weights); compute(); });
 $('#resetW').onclick = () => { st.weights = { ...W_DEF }; store.set('weights2', st.weights); renderWeights(); compute(); };
 ['#gemMax', '#gemRatio'].forEach(s => $(s).addEventListener('input', () => { st.gem = { maxC: +$('#gemMax').value, minRatio: +$('#gemRatio').value }; store.set('gem', st.gem); compute(); }));
-$('#gemMax').value = st.gem.maxC; $('#gemRatio').value = st.gem.minRatio;
+$('#more').onclick = () => { st.shown += 30; render(); };
+$('#srcToggle').onclick = () => { st.src = st.src === 'mine' ? 'sample' : 'mine'; store.set('src', st.src); st.shown = 30; compute(); };
+function toggleStar(k) { st.saved.has(k) ? st.saved.delete(k) : st.saved.add(k); store.set('saved', [...st.saved]); }
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-star]'); if (s) { e.stopPropagation(); toggleStar(s.dataset.star); render(); if ($('#detail').open) openDetail(s.dataset.star); return; }
+  if (e.target.closest('[data-close]')) { e.target.closest('dialog').close(); return; }
+  const c = e.target.closest('.card[data-k]'); if (c) openDetail(c.dataset.k);
+});
+$('#list').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card')) { e.preventDefault(); openDetail(e.target.dataset.k); } });
 document.addEventListener('submit', e => {
-  const f = e.target.closest('form.manual'); if (!f) return; e.preventDefault();
+  const f = e.target.closest('form.gemcheck'); if (!f) return; e.preventDefault();
   const c = parseFloat(f.querySelector('[name=c]').value), o = parseFloat(f.querySelector('[name=o]').value);
   if (Number.isFinite(c) && Number.isFinite(o) && c >= 0 && o >= 0) st.manual[f.dataset.k] = { creators: c, orders: o, at: new Date().toISOString().slice(0, 10) };
   else delete st.manual[f.dataset.k];
   store.set('manual', st.manual); compute(); openDetail(f.dataset.k);
 });
-$('#more').onclick = () => { st.shown += 40; render(); };
-function toggleStar(k) { st.saved.has(k) ? st.saved.delete(k) : st.saved.add(k); store.set('saved', [...st.saved]); }
-document.addEventListener('click', e => {
-  const s = e.target.closest('[data-star]'); if (s) { e.stopPropagation(); toggleStar(s.dataset.star); render(); if ($('#detail').open) openDetail(s.dataset.star); return; }
-  if (e.target.closest('[data-close]')) { e.target.closest('dialog').close(); return; }
-  const r = e.target.closest('.row[data-k], #wildList [data-k]'); if (r) openDetail(r.dataset.k);
-});
-$('#list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.row')) openDetail(e.target.dataset.k); });
 $('#openImport').onclick = () => { $('#importMsg').textContent = ''; $('#importDlg').showModal(); };
 $('#doImport').onclick = doImport;
-$('#clearMine').onclick = () => { st.mine = []; store.set('mine', []); $('#importMsg').textContent = 'Cleared your imported data.'; if (st.src === 'mine') compute(); };
+$('#clearMine').onclick = () => { st.mine = []; store.set('mine', []); st.src = 'sample'; store.set('src', 'sample'); $('#importMsg').textContent = 'Cleared your imported data.'; compute(); };
 $('#copyTpl').onclick = async () => { const t = $('#tpl').textContent; try { await navigator.clipboard.writeText(t); $('#copyTpl').textContent = 'Copied'; } catch { const r = document.createRange(); r.selectNodeContents($('#tpl')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); $('#copyTpl').textContent = 'Selected, press Ctrl+C'; } };
 
+$('#gemMax').value = st.gem.maxC; $('#gemRatio').value = st.gem.minRatio;
 renderWeights();
-fetch('products.json').then(r => r.json()).then(j => { st.sample = j; setSrc(st.mine.length && store.get('src', 'sample') === 'mine' ? 'mine' : 'sample'); })
-  .catch(() => { st.sample = []; setSrc(st.mine.length ? 'mine' : 'sample'); $('#list').innerHTML = '<div class="empty">The sample data did not load. You can still import your own data.</div>'; });
+fetch('products.json').then(r => r.json()).then(j => { st.sample = j.filter(p => (p.region || 'GB') === 'GB'); compute(); })
+  .catch(() => { st.sample = []; compute(); $('#list').innerHTML = '<div class="empty">The UK lists did not load. You can still import your own data.</div>'; });
 })();
 </script>
