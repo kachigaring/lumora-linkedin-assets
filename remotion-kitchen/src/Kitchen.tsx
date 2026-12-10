@@ -1,67 +1,71 @@
 import React from "react";
 import { AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig, interpolate, spring, Easing } from "remotion";
 
-// kitchen image is 751x1024; cover 1080x1920 needs scale >= 1.875. Use bigger for a close-up pan.
-const IW = 751, IH = 1024;
+// kitchen 751x1024 ; bottle cutout ~444x602 (purple glutathione jar)
+const KW = 751, KH = 1024;
 
 export const Kitchen: React.FC<{ variant: "A" | "B" }> = ({ variant }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { durationInFrames } = useVideoConfig();
   const p = frame / durationInFrames;
 
-  // base scale so image covers and gives room to move
+  // --- cinematic camera move on the kitchen (background) ---
   let scale: number, tx: number, ty: number;
+  const cover = Math.max(1080 / KW, 1920 / KH); // 1.875
   if (variant === "A") {
-    // slow pan left -> right across the counter, gentle
-    scale = 2.35;
-    const w = IW * scale, h = IH * scale;
-    const roomX = w - 1080, roomY = h - 1920;
-    tx = -(w - 1080) / 2 + interpolate(p, [0, 1], [-roomX * 0.28, roomX * 0.28]);
-    ty = -(h - 1920) / 2 + roomY * 0.08; // bias toward the island
+    scale = cover * interpolate(p, [0, 1], [1.18, 1.34], { easing: Easing.inOut(Easing.ease) }); // slow push-in
+    const w = KW * scale, h = KH * scale;
+    tx = -(w - 1080) / 2 + interpolate(p, [0, 1], [40, -60]);
+    ty = -(h - 1920) / 2 + (h - 1920) * 0.12;
   } else {
-    // slow push-in on the counter + vase, drifting right->left
-    scale = interpolate(p, [0, 1], [2.1, 2.5], { easing: Easing.inOut(Easing.ease) });
-    const w = IW * scale, h = IH * scale;
-    const roomX = w - 1080;
-    tx = -(w - 1080) / 2 + interpolate(p, [0, 1], [roomX * 0.2, -roomX * 0.18]);
-    ty = -(h - 1920) / 2 - (h - 1920) * 0.02;
+    scale = cover * interpolate(p, [0, 1], [1.3, 1.16], { easing: Easing.inOut(Easing.ease) }); // slow pull-back
+    const w = KW * scale, h = KH * scale;
+    tx = -(w - 1080) / 2 + interpolate(p, [0, 1], [-70, 60]);
+    ty = -(h - 1920) / 2 + (h - 1920) * 0.1;
   }
-  const drift = Math.sin(frame / 55) * 4;
+  const bgDrift = Math.sin(frame / 60) * 6;
+
+  // product sits on the counter, steady with a micro sway (parallax vs bg)
+  const sway = Math.sin(frame / 48) * 7;
+  const bob = Math.sin(frame / 52) * 4;
+  const prodScale = interpolate(p, [0, 1], [1.0, variant === "A" ? 1.05 : 0.97]);
+
+  const BW = 560, BH = BW * 602 / 444;
+  const baseY = 1170; // where the bottle meets the counter
 
   return (
-    <AbsoluteFill style={{ background: "#efe7e4", overflow: "hidden", fontFamily: "Georgia, 'Times New Roman', serif" }}>
-      <Img src={staticFile("kitchen.png")} style={{ position: "absolute", width: IW * scale, height: IH * scale, left: tx + drift, top: ty }} />
+    <AbsoluteFill style={{ background: "#e9ddd9", overflow: "hidden", fontFamily: "'Arial Black', sans-serif" }}>
+      {/* kitchen background */}
+      <Img src={staticFile("kitchen.png")} style={{ position: "absolute", width: KW * scale, height: KH * scale, left: tx + bgDrift, top: ty }} />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 70%, rgba(0,0,0,0.14) 100%)" }} />
 
-      {/* soft warm vignette */}
-      <AbsoluteFill style={{ boxShadow: "inset 0 0 260px rgba(120,90,100,0.22)", pointerEvents: "none" }} />
+      {/* reflection on the glossy counter */}
+      <Img src={staticFile("bottle.png")} style={{ position: "absolute", width: BW * prodScale, height: BH * prodScale, left: 540 - (BW * prodScale) / 2 + sway, top: baseY, transform: "scaleY(-1)", opacity: 0.22, filter: "blur(2px)", WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 55%)", maskImage: "linear-gradient(to bottom, rgba(0,0,0,0.5), transparent 55%)" }} />
+      {/* contact shadow */}
+      <div style={{ position: "absolute", left: 540 - 180 + sway, top: baseY - 24, width: 360, height: 60, background: "radial-gradient(ellipse, rgba(60,30,45,0.45), transparent 70%)", filter: "blur(10px)" }} />
 
-      <Popup variant={variant} />
+      {/* product */}
+      <Img src={staticFile("bottle.png")} style={{ position: "absolute", width: BW * prodScale, height: BH * prodScale, left: 540 - (BW * prodScale) / 2 + sway, top: baseY - BH * prodScale + bob, filter: "drop-shadow(0 18px 28px rgba(40,20,35,0.4))" }} />
+
+      <Badge />
     </AbsoluteFill>
   );
 };
 
-const ROSE = "#b07a86";
-const CREAM = "#fdf7f4";
-
-const Popup: React.FC<{ variant: "A" | "B" }> = ({ variant }) => {
+const Badge: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const inAt = 48; // ~1.6s
-  const s = spring({ frame: frame - inAt, fps, config: { damping: 13, stiffness: 160, mass: 0.8 } });
-  const pulse = 1 + Math.sin(frame / 9) * 0.015;
+  const s = spring({ frame: frame - 24, fps, config: { damping: 11, stiffness: 150, mass: 0.8 } });
   if (s <= 0.01) return null;
-
-  const justify = variant === "A" ? "flex-end" : "flex-start";
-  const pad = variant === "A" ? { paddingBottom: 300 } : { paddingTop: 300 };
-
+  const spin = Math.sin(frame / 20) * 4;
+  const pulse = 1 + Math.sin(frame / 8) * 0.03;
   return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: justify, ...pad }}>
-      <div style={{ opacity: s, transform: `scale(${(0.8 + s * 0.2) * pulse})` }}>
-        <div style={{ background: CREAM, borderRadius: 26, padding: "22px 40px", textAlign: "center", boxShadow: "0 18px 50px rgba(120,80,95,0.35)", border: `1.5px solid ${ROSE}` }}>
-          <div style={{ color: ROSE, fontFamily: "'Arial Black', sans-serif", fontWeight: 900, fontSize: 86, lineHeight: 1, letterSpacing: -1 }}>50% OFF</div>
-          <div style={{ color: "#6b4b53", fontSize: 36, letterSpacing: 6, marginTop: 10, textTransform: "uppercase" }}>ends today</div>
-        </div>
+    <div style={{ position: "absolute", right: 150, top: 470, transform: `scale(${(0.6 + s * 0.4) * pulse}) rotate(${spin}deg)`, opacity: s }}>
+      <div style={{ width: 240, height: 240, borderRadius: "50%", background: "radial-gradient(circle at 38% 34%, #ff5a6e, #d31e3a)", boxShadow: "0 14px 34px rgba(170,20,45,0.5)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", border: "4px solid #fff" }}>
+        <div style={{ color: "#fff", fontSize: 86, fontWeight: 900, lineHeight: 0.9, textShadow: "0 2px 6px rgba(0,0,0,0.3)" }}>50%</div>
+        <div style={{ color: "#fff", fontSize: 44, fontWeight: 900, letterSpacing: 4 }}>OFF</div>
       </div>
-    </AbsoluteFill>
+      <div style={{ marginTop: 12, background: "#fff", color: "#d31e3a", fontSize: 30, fontWeight: 900, letterSpacing: 3, padding: "8px 18px", borderRadius: 999, textAlign: "center", textTransform: "uppercase" }}>ends today</div>
+    </div>
   );
 };
