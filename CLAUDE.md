@@ -25,6 +25,7 @@ The user was **banned from TikTok Shop** by content that broke the rules. From n
 - **No Christmas / holiday angles, ever.**
 - **Do not call the user "mate"** or similar; keep it warm, soft and professional.
 - Soft, natural, professional tone in captions and scripts.
+- **Never use the user's own lips/face in any video.** For lip/face inspo shots use licensed stock only (Canva/Pexels/Unsplash with a commercial-use licence), never other creators' photos.
 
 ### Video style that works (AI hand videos)
 - Winning recipe: real product photo (cleaned, only the product) as the start frame → Seedance 2.5 image-to-video, 9:16, audio off. Never let the AI redraw the product.
