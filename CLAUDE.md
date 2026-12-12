@@ -25,3 +25,8 @@ The user was **banned from TikTok Shop** by content that broke the rules. From n
 - **No Christmas / holiday angles, ever.**
 - **Do not call the user "mate"** or similar; keep it warm, soft and professional.
 - Soft, natural, professional tone in captions and scripts.
+
+### Video style that works (AI hand videos)
+- Winning recipe: real product photo (cleaned, only the product) as the start frame → Seedance 2.5 image-to-video, 9:16, audio off. Never let the AI redraw the product.
+- Hand: South Asian, warm medium-brown skin, glossy emerald-green almond nails, thin gold bracelet with emerald four-leaf clover charms. Casual, close-up, phone-filmed feel.
+- Backgrounds must look REAL, not AI/rendered. The cosy cream room backdrop looked too AI and animated. Next time use the user's own photo of a real room, or a natural, slightly imperfect real-bedroom look (daylight, lived-in bedding, phone-camera grain). Avoid glossy, styled "render" scenes.
