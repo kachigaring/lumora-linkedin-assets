@@ -27,6 +27,8 @@ The user was **banned from TikTok Shop** by content that broke the rules. From n
 - Soft, natural, professional tone in captions and scripts.
 - **Never use the user's own lips/face in any video.** For lip/face inspo shots use licensed stock only (Canva/Pexels/Unsplash with a commercial-use licence), never other creators' photos.
 
+- **AI video is allowed** on the user's creator programme (user confirmed). Don't push back on using AI video in general; keep any risk note to one short line. The only thing not to generate is AI footage faking a product's performance result (e.g. a mess being cleaned up) — for those shots use the user's own real footage.
+
 ### Video style that works (AI hand videos)
 - Winning recipe: real product photo (cleaned, only the product) as the start frame → Seedance 2.5 image-to-video, 9:16, audio off. Never let the AI redraw the product.
 - Hand: South Asian, warm medium-brown skin, glossy emerald-green almond nails, thin gold bracelet with emerald four-leaf clover charms. Casual, close-up, phone-filmed feel.
