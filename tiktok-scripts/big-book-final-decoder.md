@@ -9,9 +9,9 @@
 | 7–12s | Book cover close-up, then it opens | "My daughter's obsessed with flags, so as a busy mum, I wanted to turn that into something more. So I created this for her." | **so I made her this 📖** |
 | 12–18s | Child's finger on the Angola flag → map → capital | "The first time she opened it, she went straight to the flags, found Angola on the map, and ran over to tell me the capital's Luanda." | **flag → map → capital** |
 | 18–23s | Page turn, child's hand follows | "Same flag obsession, but now she's exploring the world, and for me, that means no screen time guilt." | **no screen time guilt 🤍** |
-| 23–30s | Book closed, still shot of the cover | CTA — pick one (see below) | **The Big Book of the World 🌍** |
+| 23–30s | Book closed, still shot of the cover | "It's called The Big Book of the World. If you want the gift that actually gets used, you'll find it on Amazon." | **The Big Book of the World 🌍** |
 
-## CTA options
+## CTA options (chosen: A)
 - **A (Decoder's, strongest for sales):** "It's called The Big Book of the World. If you want the gift that actually gets used, you'll find it on Amazon."
 - **B (keeps everything on TikTok):** "It's called The Big Book of the World — the gift that actually gets used. Save this so you don't forget the name."
 - Middle ground: say the name clearly + "the gift that actually gets used"; put "on Amazon" in a pinned comment rather than the video.
